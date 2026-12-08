@@ -6,6 +6,9 @@ namespace Flowd\Typo3Phixture\Factory;
 
 use Flowd\Typo3Phixture\Persistence\Persister;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Domain\RecordFactory as CoreRecordFactory;
+use TYPO3\CMS\Core\Domain\RecordInterface;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Builds one record and, after create(), is the handle to the stored record.
@@ -129,15 +132,27 @@ abstract class RecordFactory
      */
     public function row(): array
     {
-        return $this->row ??= BackendUtility::getRecord(static::TABLE, $this->uid()) ?? throw new \RuntimeException(
-            sprintf('Record %s:%d not found.', static::TABLE, $this->uid()),
-            1763560002,
-        );
+        return $this->row ??= $this->readRow();
     }
 
     public function get(string $field): mixed
     {
         return $this->row()[$field] ?? null;
+    }
+
+    /**
+     * The stored record as a record object of TYPO3, as a template gets it: get() has the value of a field
+     * resolved, a relation as the related records, a file field as file references, a date as an object.
+     * Only fields of the type of the record are there, get() throws for another one.
+     *
+     * Built from the database on every call, in the current context of TYPO3: an object that was handed
+     * out does not change, and a related record the context hides is missing.
+     */
+    public function record(): RecordInterface
+    {
+        $row = $this->readRow();
+
+        return GeneralUtility::makeInstance(CoreRecordFactory::class)->createResolvedRecordFromDatabaseRow(static::TABLE, $row);
     }
 
     /**
@@ -224,6 +239,17 @@ abstract class RecordFactory
     {
         $this->uid = $uid;
         $this->row = null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readRow(): array
+    {
+        return BackendUtility::getRecord(static::TABLE, $this->uid()) ?? throw new \RuntimeException(
+            sprintf('Record %s:%d not found.', static::TABLE, $this->uid()),
+            1763560002,
+        );
     }
 
     /**
