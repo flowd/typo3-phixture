@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flowd\Typo3Phixture\Tests\Unit\Factory;
 
+use Flowd\Typo3Phixture\Factory\Field;
 use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ChildFactory;
-use Flowd\Typo3Phixture\Factory\Field;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\DuplicateFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\StaticFieldFactory;

@@ -170,6 +170,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 - Records of a page keep the order of the test, also across several `create()` calls: a record created later
   is stored below the ones the page already has.
 - `update()` stores factories in its values that are not persisted yet, on the page of the updated record.
+- The fields of a factory are reported by PHPStan as never read when they are private: include
+  `vendor/flowd/typo3-phixture/extension.neon`, or use `phpstan/extension-installer`.
 - `DomTestCase` links `config/sites/` of the project into the test instance. TYPO3 loads the sites as in the
   project (imports, placeholders, base variants of the Testing context); hosts are the ones configured there.
   A test must not write site configuration: it would change the project. The site configuration TYPO3 writes
