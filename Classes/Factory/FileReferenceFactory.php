@@ -22,6 +22,19 @@ abstract class FileReferenceFactory extends RecordFactory
 {
     protected const string TABLE = 'sys_file_reference';
 
+    #[Field]
+    protected string $alternative;
+
+    #[Field]
+    protected string $title;
+
+    #[Field]
+    protected string $description;
+
+    /** The sys_file record of the file: known once the file is added, right before the graph is written. */
+    #[Field('uid_local')]
+    private int $fileUid;
+
     private string $folder = 'phixture';
 
     /** @var array<string, mixed> */
@@ -41,17 +54,26 @@ abstract class FileReferenceFactory extends RecordFactory
 
     public function alternative(string $alternative): static
     {
-        return $this->set('alternative', $alternative);
+        $this->assertNotPersisted();
+        $this->alternative = $alternative;
+
+        return $this;
     }
 
     public function title(string $title): static
     {
-        return $this->set('title', $title);
+        $this->assertNotPersisted();
+        $this->title = $title;
+
+        return $this;
     }
 
     public function description(string $description): static
     {
-        return $this->set('description', $description);
+        $this->assertNotPersisted();
+        $this->description = $description;
+
+        return $this;
     }
 
     /**
@@ -82,7 +104,7 @@ abstract class FileReferenceFactory extends RecordFactory
     #[\Override]
     public function beforePersist(): void
     {
-        $this->set('uid_local', $this->importFile());
+        $this->fileUid = $this->importFile();
     }
 
     /**

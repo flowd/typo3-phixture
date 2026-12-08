@@ -13,23 +13,41 @@ class PageFactory extends RecordFactory
 {
     protected const string TABLE = 'pages';
 
+    #[Field]
+    protected string $title = 'Page';
+
+    #[Field]
+    protected int $doktype = PageRepository::DOKTYPE_DEFAULT;
+
+    // DataHandler creates pages hidden unless told otherwise
+    #[Field]
+    protected int $hidden = 0;
+
+    /** Without a slug, DataHandler generates one from the title. */
+    #[Field]
+    protected string $slug;
+
+    #[Field('is_siteroot')]
+    protected int $siteRoot;
+
+    #[Field('nav_hide')]
+    protected int $navHide;
+
+    #[Field]
+    protected int $shortcut;
+
+    #[Field]
+    protected string $url;
+
     /** @var list<RecordFactory> */
     private array $content = [];
 
-    #[\Override]
-    protected function defaults(): array
-    {
-        return [
-            'title' => 'Page',
-            'doktype' => PageRepository::DOKTYPE_DEFAULT,
-            // DataHandler creates pages hidden unless told otherwise
-            'hidden' => 0,
-        ];
-    }
-
     public function hidden(bool $hidden = true): static
     {
-        return $this->set('hidden', (int)$hidden);
+        $this->assertNotPersisted();
+        $this->hidden = (int)$hidden;
+
+        return $this;
     }
 
     /**
@@ -46,25 +64,35 @@ class PageFactory extends RecordFactory
 
     public function title(string $title): static
     {
-        return $this->set('title', $title);
+        $this->assertNotPersisted();
+        $this->title = $title;
+
+        return $this;
     }
 
-    /**
-     * Without a slug, DataHandler generates one from the title.
-     */
     public function slug(string $slug): static
     {
-        return $this->set('slug', $slug);
+        $this->assertNotPersisted();
+        $this->slug = $slug;
+
+        return $this;
     }
 
     public function doktype(int $doktype): static
     {
-        return $this->set('doktype', $doktype);
+        $this->assertNotPersisted();
+        $this->doktype = $doktype;
+
+        return $this;
     }
 
     public function siteRoot(): static
     {
-        return $this->set('is_siteroot', 1)->set('slug', '/');
+        $this->assertNotPersisted();
+        $this->siteRoot = 1;
+        $this->slug = '/';
+
+        return $this;
     }
 
     /**

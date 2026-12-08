@@ -147,7 +147,7 @@ final class PageTreeBuilderTest extends TestCase
         self::assertSame(['Main'], $declared);
         // the declaration is set on what the callback returns, and wins
         self::assertSame(
-            ['title' => 'Main', 'doktype' => PageRepository::DOKTYPE_DEFAULT, 'hidden' => 0, 'is_siteroot' => 1, 'slug' => '/main', 'nav_hide' => 1],
+            ['title' => 'Main', 'doktype' => PageRepository::DOKTYPE_DEFAULT, 'hidden' => 0, 'slug' => '/main', 'is_siteroot' => 1, 'nav_hide' => 1],
             $page->values(),
         );
     }

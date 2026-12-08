@@ -6,7 +6,12 @@ namespace Flowd\Typo3Phixture\Tests\Unit\Factory;
 
 use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ChildFactory;
+use Flowd\Typo3Phixture\Factory\Field;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\DuplicateFieldFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\StaticFieldFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\UntypedFieldFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ItemFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -14,15 +19,35 @@ use PHPUnit\Framework\TestCase;
 final class RecordFactoryTest extends TestCase
 {
     #[Test]
-    public function startsWithTheDefaultsOfItsType(): void
+    public function startsWithTheDefaultsOfItsProperties(): void
     {
         self::assertSame(['CType' => 'text', 'colPos' => 0, 'header' => 'Content'], ContentFactory::new()->values());
     }
 
     #[Test]
-    public function hasNoDefaultsUnlessItsTypeDeclaresThem(): void
+    public function propertyWithoutAValueIsNotAField(): void
     {
         self::assertSame([], ChildFactory::new()->values());
+    }
+
+    #[Test]
+    public function propertyIsMappedToTheNameOfItsField(): void
+    {
+        $content = ContentFactory::new()->bodytext('Text');
+
+        self::assertSame(
+            ['CType' => 'text', 'colPos' => 0, 'header' => 'Content', 'bodytext' => 'Text'],
+            $content->values(),
+        );
+    }
+
+    #[Test]
+    public function fieldsComeInTheOrderOfTheirDeclaration(): void
+    {
+        self::assertSame(
+            ['title', 'doktype', 'hidden', 'slug', 'is_siteroot', 'nav_hide', 'shortcut', 'url'],
+            array_keys(PageFactory::new()->slug('/')->siteRoot()->set('nav_hide', 1)->set('shortcut', 3)->set('url', 'x')->values()),
+        );
     }
 
     #[Test]
@@ -42,23 +67,81 @@ final class RecordFactoryTest extends TestCase
     }
 
     #[Test]
-    public function setOverridesDefaultsAndAddsFields(): void
+    public function setAssignsTheFieldByItsNameInTheTable(): void
     {
-        $content = ContentFactory::new()->set('header', 'Hello')->set('subheader', 'World');
+        $content = ContentFactory::new()->set('header', 'Hello')->set('bodytext', 'World');
 
         self::assertSame(
-            ['CType' => 'text', 'colPos' => 0, 'header' => 'Hello', 'subheader' => 'World'],
+            ['CType' => 'text', 'colPos' => 0, 'header' => 'Hello', 'bodytext' => 'World'],
             $content->values(),
         );
     }
 
     #[Test]
-    public function setKeepsFactoriesAsValues(): void
+    public function setRejectsAFieldWithoutProperty(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600010);
+
+        ContentFactory::new()->set('subheader', 'World');
+    }
+
+    #[Test]
+    public function setRejectsTheNameOfAPropertyThatIsMappedToAnotherField(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600010);
+
+        ContentFactory::new()->set('text', 'World');
+    }
+
+    #[Test]
+    public function setRejectsAValueOfTheWrongType(): void
+    {
+        $this->expectException(\TypeError::class);
+
+        ContentFactory::new()->set('colPos', 'left');
+    }
+
+    #[Test]
+    public function fieldsKeepFactoriesAsValues(): void
     {
         $child = ChildFactory::titled('Child');
-        $content = ContentFactory::new()->set('relation', [$child]);
+        $item = ItemFactory::new()->children($child);
 
-        self::assertSame([$child], $content->values()['relation']);
+        self::assertSame([$child], $item->values()['children']);
+    }
+
+    #[Test]
+    public function fieldNameMustNotBeEmpty(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1795600011);
+
+        new Field('');
+    }
+
+    /**
+     * @return iterable<string, array{class-string<\Flowd\Typo3Phixture\Factory\RecordFactory>, int}>
+     */
+    public static function invalidFactories(): iterable
+    {
+        yield 'untyped property' => [UntypedFieldFactory::class, 1795600012];
+        yield 'static property' => [StaticFieldFactory::class, 1795600012];
+        yield 'two properties for one field' => [DuplicateFieldFactory::class, 1795600013];
+    }
+
+    /**
+     * @param class-string<\Flowd\Typo3Phixture\Factory\RecordFactory> $factory
+     */
+    #[Test]
+    #[DataProvider('invalidFactories')]
+    public function invalidFieldDeclarationIsRejected(string $factory, int $code): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode($code);
+
+        $factory::new()->values();
     }
 
     #[Test]
@@ -166,6 +249,7 @@ final class RecordFactoryTest extends TestCase
      */
     public static function changesOfAPersistedRecord(): iterable
     {
+        yield 'setter' => [static fn(ContentFactory $content): mixed => $content->header('Changed')];
         yield 'set' => [static fn(ContentFactory $content): mixed => $content->set('header', 'Changed')];
         yield 'under' => [static fn(ContentFactory $content): mixed => $content->under(3)];
         yield 'withUid' => [static fn(ContentFactory $content): mixed => $content->withUid(3)];
