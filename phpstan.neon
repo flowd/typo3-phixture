@@ -4,6 +4,7 @@ includes:
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - vendor/saschaegerer/phpstan-typo3/extension.neon
+    - extension.neon
 parameters:
     tmpDir: ./var/phpstan
     level: 8

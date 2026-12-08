@@ -61,6 +61,11 @@
         "branch-alias": {
             "dev-main": "0.1.x-dev"
         },
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
+        },
         "typo3/cms": {
             "extension-key": "phixture",
             "web-dir": ".Build/public"

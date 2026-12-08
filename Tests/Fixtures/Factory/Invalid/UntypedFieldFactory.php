@@ -14,6 +14,7 @@ final class UntypedFieldFactory extends RecordFactory
 {
     protected const string TABLE = 'tt_content';
 
+    /** @var string the type is only documented: that is what the factory rejects */
     #[Field]
     protected $header;
 }

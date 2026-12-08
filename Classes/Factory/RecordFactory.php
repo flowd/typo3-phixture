@@ -285,7 +285,8 @@ abstract class RecordFactory
     }
 
     /**
-     * @return list<\ReflectionClass<object>> the class, then its parent, up to the root
+     * @param \ReflectionClass<covariant object> $class
+     * @return list<\ReflectionClass<covariant object>> the class, then its parent, up to the root
      */
     private static function withParents(\ReflectionClass $class): array
     {
