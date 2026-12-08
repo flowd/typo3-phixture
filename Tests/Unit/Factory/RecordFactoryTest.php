@@ -216,6 +216,15 @@ final class RecordFactoryTest extends TestCase
     }
 
     #[Test]
+    public function recordOfARecordThatIsNotPersistedIsRejected(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1763560001);
+
+        ContentFactory::new()->record();
+    }
+
+    #[Test]
     public function uidOfARecordThatIsNotPersistedIsRejected(): void
     {
         $this->expectException(\LogicException::class);

@@ -140,7 +140,7 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 
 | Class | Role |
 | --- | --- |
-| `Factory\RecordFactory` | describes one record and stores it with `create()`; afterwards the same object reads and changes the stored record: `uid()`, `row()`, `get()`, `update()` |
+| `Factory\RecordFactory` | describes one record and stores it with `create()`; afterwards the same object reads and changes the stored record: `uid()`, `row()`, `get()`, `record()`, `update()` |
 | `Factory\PageFactory` | pages: `in($site)`, `under($page)`, `with(...$records)`, `url()` |
 | `Factory\FileReferenceFactory` | base of the file references: adds the file through the file abstraction layer, DataHandler writes the reference |
 | `Factory\ImageFactory` | a file reference to a generated placeholder image |
@@ -170,6 +170,11 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 - Records of a page keep the order of the test, also across several `create()` calls: a record created later
   is stored below the ones the page already has.
 - `update()` stores factories in its values that are not persisted yet, on the page of the updated record.
+- `get()` and `row()` have the stored row as it is in the database. `record()` is the stored record as a
+  record object of TYPO3 (`RecordInterface`), as a template gets it: `$item->record()->get('children')` are the
+  related records, a file field its file references, a date an object. It is read on every call, so it shows
+  an `update()` of the record or of a related one; it has only the fields of the type of the record, and what
+  the current context of TYPO3 hides is missing. The classes behind it are internal API of TYPO3 so far.
 - The fields of a factory are reported by PHPStan as never read when they are private: include
   `vendor/flowd/typo3-phixture/extension.neon`, or use `phpstan/extension-installer`.
 - `DomTestCase` links `config/sites/` of the project into the test instance. TYPO3 loads the sites as in the
