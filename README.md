@@ -73,7 +73,11 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 2. A factory per record type of the project:
 
    ```php
-   final class TextFactory extends \Flowd\Typo3Phixture\Factory\RecordFactory
+   use Flowd\Typo3Phixture\Factory\Field;
+   use Flowd\Typo3Phixture\Factory\ImageFactory;
+   use Flowd\Typo3Phixture\Factory\RecordFactory;
+
+   final class TextFactory extends RecordFactory
    {
        protected const string TABLE = 'tt_content';
 
