@@ -10,15 +10,16 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 /**
  * Builds one record and, after create(), is the handle to the stored record.
  *
- * The instance is the identity of the record: the same instance referenced from several places is persisted
- * once. Relation setters take factories, never uids or comma lists.
+ * The fields of the record are the properties of the factory marked with #[Field]. The instance is the
+ * identity of the record: the same instance referenced from several places is persisted once. Relation
+ * setters take factories, never uids or comma lists.
  */
 abstract class RecordFactory
 {
     protected const string TABLE = '';
 
-    /** @var array<string, mixed> */
-    private array $values = [];
+    /** @var array<class-string, array<string, \ReflectionProperty>> field name => property, by factory class */
+    private static array $fieldProperties = [];
 
     private self|int|null $page = null;
 
@@ -29,10 +30,7 @@ abstract class RecordFactory
     /** @var array<string, mixed>|null */
     private ?array $row = null;
 
-    final protected function __construct()
-    {
-        $this->values = $this->defaults();
-    }
+    final protected function __construct() {}
 
     public static function new(): static
     {
@@ -40,22 +38,20 @@ abstract class RecordFactory
     }
 
     /**
-     * Field values that make a record without any setter call valid and renderable.
+     * Sets a field by its name in the table. A relation takes a factory or a list of factories.
      *
-     * @return array<string, mixed>
-     */
-    protected function defaults(): array
-    {
-        return [];
-    }
-
-    /**
-     * Sets any field. A relation takes a factory or a list of factories.
+     * Only for code that gets the name as data; a factory gives its fields setters that assign the property.
+     *
+     * @throws \LogicException if no property of the factory is marked as this field
      */
     public function set(string $field, mixed $value): static
     {
         $this->assertNotPersisted();
-        $this->values[$field] = $value;
+        $property = $this->fieldProperties()[$field] ?? throw new \LogicException(
+            sprintf('%s has no property for the field "%s" of table "%s": mark one with #[Field].', static::class, $field, static::TABLE),
+            1795600010,
+        );
+        $property->setValue($this, $value);
 
         return $this;
     }
@@ -158,12 +154,22 @@ abstract class RecordFactory
     }
 
     /**
+     * The fields to write: name in the table => value, for every field property that has a value, parent
+     * classes first, each in the order of its declaration.
+     *
      * @internal for the Persister
      * @return array<string, mixed>
      */
     public function values(): array
     {
-        return $this->values;
+        $values = [];
+        foreach ($this->fieldProperties() as $field => $property) {
+            if ($property->isInitialized($this)) {
+                $values[$field] = $property->getValue($this);
+            }
+        }
+
+        return $values;
     }
 
     /**
@@ -220,7 +226,10 @@ abstract class RecordFactory
         $this->row = null;
     }
 
-    private function assertNotPersisted(): void
+    /**
+     * The setters of a factory call it first: a stored record is changed with update().
+     */
+    protected function assertNotPersisted(): void
     {
         if ($this->uid !== null) {
             throw new \LogicException(
@@ -228,5 +237,63 @@ abstract class RecordFactory
                 1763560003,
             );
         }
+    }
+
+    /**
+     * @return array<string, \ReflectionProperty> name in the table => property
+     */
+    private function fieldProperties(): array
+    {
+        return self::$fieldProperties[static::class] ??= $this->discoverFieldProperties();
+    }
+
+    /**
+     * @return array<string, \ReflectionProperty>
+     */
+    private function discoverFieldProperties(): array
+    {
+        $classes = array_reverse(self::withParents(new \ReflectionClass(static::class)));
+
+        $properties = [];
+        foreach ($classes as $class) {
+            foreach ($class->getProperties() as $property) {
+                if ($property->getDeclaringClass()->name !== $class->name) {
+                    continue;
+                }
+                $field = ($property->getAttributes(Field::class)[0] ?? null)?->newInstance();
+                if ($field === null) {
+                    continue;
+                }
+                if ($property->isStatic() || !$property->hasType()) {
+                    throw new \LogicException(
+                        sprintf('%s::$%s is marked #[Field], but a field is a typed property of the instance.', $class->name, $property->name),
+                        1795600012,
+                    );
+                }
+                $name = $field->name ?? $property->name;
+                if (isset($properties[$name])) {
+                    throw new \LogicException(
+                        sprintf('%s::$%s and %s::$%s are both the field "%s".', $properties[$name]->class, $properties[$name]->name, $class->name, $property->name, $name),
+                        1795600013,
+                    );
+                }
+                $properties[$name] = $property;
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
+     * @return list<\ReflectionClass<object>> the class, then its parent, up to the root
+     */
+    private static function withParents(\ReflectionClass $class): array
+    {
+        $classes = [];
+        do {
+            $classes[] = $class;
+        } while ($class = $class->getParentClass());
+
+        return $classes;
     }
 }

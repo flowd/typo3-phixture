@@ -116,7 +116,7 @@ final class PersisterTest extends FixtureTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1763560101);
 
-        TagFactory::new()->under(0)->set('title', 'Third tag')->create();
+        TagFactory::titled('Third tag')->under(0)->create();
     }
 
     #[Test]

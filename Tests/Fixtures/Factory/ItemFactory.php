@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flowd\Typo3Phixture\Tests\Fixtures\Factory;
 
+use Flowd\Typo3Phixture\Factory\Field;
 use Flowd\Typo3Phixture\Factory\FileReferenceFactory;
 use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Factory\RecordFactory;
@@ -12,20 +13,44 @@ final class ItemFactory extends RecordFactory
 {
     protected const string TABLE = 'tx_phixturefixture_item';
 
-    #[\Override]
-    protected function defaults(): array
-    {
-        return ['title' => 'Item'];
-    }
+    #[Field]
+    protected string $title = 'Item';
+
+    /** @var list<ChildFactory> */
+    #[Field]
+    protected array $children;
+
+    #[Field]
+    protected string $tags;
+
+    #[Field('page')]
+    protected PageFactory $linkedPage;
+
+    /** @var list<RecordFactory> */
+    #[Field]
+    protected array $related;
+
+    /** @var list<FileReferenceFactory> */
+    #[Field]
+    protected array $image;
+
+    #[Field]
+    protected FileReferenceFactory $document;
 
     public function title(string $title): static
     {
-        return $this->set('title', $title);
+        $this->assertNotPersisted();
+        $this->title = $title;
+
+        return $this;
     }
 
     public function children(ChildFactory ...$children): static
     {
-        return $this->set('children', array_values($children));
+        $this->assertNotPersisted();
+        $this->children = array_values($children);
+
+        return $this;
     }
 
     /**
@@ -33,26 +58,41 @@ final class ItemFactory extends RecordFactory
      */
     public function tags(int ...$tagUids): static
     {
-        return $this->set('tags', implode(',', $tagUids));
+        $this->assertNotPersisted();
+        $this->tags = implode(',', $tagUids);
+
+        return $this;
     }
 
     public function page(PageFactory $page): static
     {
-        return $this->set('page', $page);
+        $this->assertNotPersisted();
+        $this->linkedPage = $page;
+
+        return $this;
     }
 
     public function related(RecordFactory ...$records): static
     {
-        return $this->set('related', array_values($records));
+        $this->assertNotPersisted();
+        $this->related = array_values($records);
+
+        return $this;
     }
 
     public function image(FileReferenceFactory ...$images): static
     {
-        return $this->set('image', array_values($images));
+        $this->assertNotPersisted();
+        $this->image = array_values($images);
+
+        return $this;
     }
 
     public function document(FileReferenceFactory $document): static
     {
-        return $this->set('document', $document);
+        $this->assertNotPersisted();
+        $this->document = $document;
+
+        return $this;
     }
 }

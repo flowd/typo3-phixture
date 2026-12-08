@@ -77,23 +77,42 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
    {
        protected const string TABLE = 'tt_content';
 
-       #[\Override]
-       protected function defaults(): array
-       {
-           return ['CType' => 'text', 'colPos' => 0, 'header' => 'Text'];
-       }
+       #[Field]
+       protected string $CType = 'text';
+
+       #[Field]
+       protected int $colPos = 0;
+
+       // the name is only given if it differs from the name of the property
+       #[Field('header')]
+       protected string $headline = 'Text';
+
+       #[Field]
+       protected ImageFactory $image;
 
        public function header(string $header): static
        {
-           return $this->set('header', $header);
+           $this->assertNotPersisted();
+           $this->headline = $header;
+
+           return $this;
        }
 
-       public function image(\Flowd\Typo3Phixture\Factory\ImageFactory $image): static
+       public function image(ImageFactory $image): static
        {
-           return $this->set('image', $image);
+           $this->assertNotPersisted();
+           $this->image = $image;
+
+           return $this;
        }
    }
    ```
+
+   The fields of a record are the typed properties marked with `#[Field]`; a default is the default of the
+   property. A property without a value is not written, so the default of TCA applies. A property that is
+   not marked is no field, and an untyped or static one, or two for the same field, is an error. The setters
+   call `assertNotPersisted()` first. `set('header', ...)` assigns the property of a field by its name in
+   the table, for code that has the name as data; a name no property stands for is an error.
 
 3. Tests:
 
