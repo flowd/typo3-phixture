@@ -63,7 +63,7 @@ final class PageTreeBuilderTest extends TestCase
         $tree = new PageTreeBuilder();
 
         [$page] = $tree->add([
-            new PageNode('Footer', 20, PageRepository::DOKTYPE_SYSFOLDER, '/footer', ['nav_hide' => 1]),
+            new PageNode('Footer', 20, PageRepository::DOKTYPE_SYSFOLDER, '/footer', true),
         ]);
 
         self::assertSame(20, $page->suggestedUid());
@@ -139,7 +139,7 @@ final class PageTreeBuilderTest extends TestCase
         $tree = new PageTreeBuilder(newFactory: static function (PageNode $page) use (&$declared): PageFactory {
             $declared[] = $page->title;
 
-            return PageFactory::new()->siteRoot()->set('nav_hide', 1);
+            return PageFactory::new()->siteRoot()->navHide();
         });
 
         [$page] = $tree->add([new PageNode('Main', 1, slug: '/main')]);

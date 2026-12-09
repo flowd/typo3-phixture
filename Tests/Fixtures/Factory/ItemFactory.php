@@ -75,6 +75,19 @@ final class ItemFactory extends RecordFactory
         return $this;
     }
 
+    /**
+     * What a setter without types lets through: for the checks of the persister.
+     *
+     * @param array<mixed> $records
+     */
+    public function relatedOfAnyKind(array $records): static
+    {
+        // @phpstan-ignore assign.propertyType (the wrong type is the point)
+        $this->related = $records;
+
+        return $this;
+    }
+
     public function image(FileReferenceFactory ...$images): static
     {
         $this->image = array_values($images);

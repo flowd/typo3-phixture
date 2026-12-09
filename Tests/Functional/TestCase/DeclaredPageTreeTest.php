@@ -29,7 +29,7 @@ final class DeclaredPageTreeTest extends FixtureTestCase
                         'Footer',
                         $pageIds['footer'],
                         PageRepository::DOKTYPE_SYSFOLDER,
-                        values: ['nav_hide' => 1],
+                        navHide: true,
                         children: [
                             new PageNode('Imprint', 21, slug: '/legal/imprint'),
                             new PageNode('Privacy', 22),

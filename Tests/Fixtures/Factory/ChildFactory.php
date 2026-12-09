@@ -14,6 +14,13 @@ final class ChildFactory extends RecordFactory
     #[Field]
     protected string $title;
 
+    public function title(string $title): static
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
     public static function titled(string $title): static
     {
         $factory = self::new();

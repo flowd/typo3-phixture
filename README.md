@@ -113,9 +113,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
    The fields of a record are the typed properties marked with `#[Field]`; a default is the default of the
    property. A property without a value is not written, so the default of TCA applies. A property that is
    not marked is no field, and an untyped, static or readonly one, one with hooks, or two for the same field,
-   is an error. A setter only assigns the property; a public property needs none. `set('header', ...)`
-   assigns the property of a field by its name in the table, for code that has the name as data; a name no
-   property stands for is an error.
+   is an error. A setter only assigns the property; a public property needs none. A field without a
+   property cannot be set: define it.
 
    `create()` writes the fields that have a value and empties them. What is set afterwards is a change of
    the stored record, and `update()` writes exactly the changes:
@@ -162,7 +161,7 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 | `Factory\ImageFactory` | a file reference to a generated placeholder image |
 | `Factory\FileFactory` | a file reference to a copy of a file of the project (`FileFactory::fromPath()`), such as a PDF |
 | `Persistence\Persister` | writes the whole graph of factories, or several graphs, with one DataHandler run |
-| `Site\PageNode` | declaration of one page: title, uid (optional), type, slug, further fields, sub pages |
+| `Site\PageNode` | declaration of one page: title, uid (optional), type, slug, hidden in menus or not, sub pages |
 | `Site\PageTreeBuilder` | turns declared pages into page factories, below a page or at the top level of the page tree |
 | `Site\SitePageTree` | creates the declared pages of a site with one DataHandler run; finds them by uid or setting name |
 | `Site\SiteContext` | a site in a language |
