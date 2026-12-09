@@ -25,7 +25,6 @@ final class ContentFactory extends RecordFactory
 
     public function header(string $header): static
     {
-        $this->assertNotPersisted();
         $this->header = $header;
 
         return $this;
@@ -33,7 +32,6 @@ final class ContentFactory extends RecordFactory
 
     public function bodytext(string $bodytext): static
     {
-        $this->assertNotPersisted();
         $this->text = $bodytext;
 
         return $this;

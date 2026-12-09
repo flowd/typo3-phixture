@@ -35,7 +35,8 @@ final class SitePageTree
     ) {
         if (isset($existingPages[$rootPageId])) {
             // a page is only made a site root when it is created
-            $isSiteRoot = $existingPages[$rootPageId]->values()['is_siteroot'] ?? 0;
+            $existingRootPage = $existingPages[$rootPageId];
+            $isSiteRoot = $existingRootPage->isPersisted() ? $existingRootPage->get('is_siteroot') : ($existingRootPage->values()['is_siteroot'] ?? 0);
             if (!is_numeric($isSiteRoot) || (int)$isSiteRoot !== 1) {
                 throw new \LogicException(
                     sprintf(

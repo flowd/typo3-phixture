@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flowd\Typo3Phixture\Factory;
 
 use Flowd\Typo3Phixture\Persistence\Persister;
+use Flowd\Typo3Phixture\Record\LiveRecord;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Domain\RecordFactory as CoreRecordFactory;
 use TYPO3\CMS\Core\Domain\RecordInterface;
@@ -16,6 +17,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * The fields of the record are the properties of the factory marked with #[Field]. The instance is the
  * identity of the record: the same instance referenced from several places is persisted once. Relation
  * setters take factories, never uids or comma lists.
+ *
+ * A field property holds a value that is not stored yet. create() and update() write the properties that
+ * have a value and empty them. So after create() a property that has a value is a change of the stored
+ * record, and update() writes exactly the changes.
  */
 abstract class RecordFactory
 {
@@ -43,13 +48,13 @@ abstract class RecordFactory
     /**
      * Sets a field by its name in the table. A relation takes a factory or a list of factories.
      *
-     * Only for code that gets the name as data; a factory gives its fields setters that assign the property.
+     * Only for code that gets the name as data; a factory gives its fields setters that assign the property,
+     * or public properties.
      *
      * @throws \LogicException if no property of the factory is marked as this field
      */
     public function set(string $field, mixed $value): static
     {
-        $this->assertNotPersisted();
         $property = $this->fieldProperties()[$field] ?? throw new \LogicException(
             sprintf('%s has no property for the field "%s" of table "%s": mark one with #[Field].', static::class, $field, static::TABLE),
             1795600010,
@@ -88,12 +93,20 @@ abstract class RecordFactory
     }
 
     /**
-     * Persists the whole graph reachable from this factory in one DataHandler run.
+     * Persists the whole graph reachable from this factory in one DataHandler run. Does nothing for a
+     * record that is stored already.
+     *
+     * @throws \LogicException if the record is stored and has changes: they are written with update()
      */
     public function create(): static
     {
         if ($this->uid === null) {
             (new Persister())->persist($this);
+        } elseif ($this->values() !== []) {
+            throw new \LogicException(
+                sprintf('Record %s:%d is persisted and has changes that are not stored (%s): call update(), not create().', static::TABLE, $this->uid, implode(', ', array_keys($this->values()))),
+                1795600015,
+            );
         }
 
         return $this;
@@ -129,9 +142,12 @@ abstract class RecordFactory
      * (slug, sorting, language fields): they can differ from what the factory was given.
      *
      * @return array<string, mixed>
+     * @throws \LogicException if the record has changes that are not stored
      */
     public function row(): array
     {
+        $this->assertNoChanges();
+
         return $this->row ??= $this->readRow();
     }
 
@@ -145,32 +161,45 @@ abstract class RecordFactory
      * resolved, a relation as the related records, a file field as file references, a date as an object.
      * Only fields of the type of the record are there, get() throws for another one.
      *
-     * Built from the database on every call, in the current context of TYPO3: an object that was handed
-     * out does not change, and a related record the context hides is missing.
+     * The object stays current: each of its calls reads the record again, in the current context of TYPO3.
+     * So it shows an update() that came after it was handed out, a related record the context hides is
+     * missing, and a call throws while the factory has changes that are not stored.
      */
-    public function record(): RecordInterface
+    public function record(): LiveRecord
     {
-        $row = $this->readRow();
+        $this->uid();
 
-        return GeneralUtility::makeInstance(CoreRecordFactory::class)->createResolvedRecordFromDatabaseRow(static::TABLE, $row);
+        return new LiveRecord(function (): RecordInterface {
+            $this->assertNoChanges();
+            $row = $this->readRow();
+
+            return GeneralUtility::makeInstance(CoreRecordFactory::class)->createResolvedRecordFromDatabaseRow(static::TABLE, $row);
+        });
     }
 
     /**
-     * Changes the stored record through DataHandler.
+     * Writes the changes of the stored record through DataHandler: the fields that were set since create()
+     * or the last update(). Does nothing without a change.
      *
-     * @param array<string, mixed> $values
+     * A relation is written as a whole: give it all records it shall have, not only the new ones. Factories
+     * in it that are not persisted yet are stored first, on the page of this record.
      */
-    public function update(array $values): static
+    public function update(): static
     {
-        (new Persister())->update($this, $values);
-        $this->row = null;
+        $this->uid();
+        $values = $this->values();
+        if ($values !== []) {
+            (new Persister())->update($this, $values);
+            $this->emptyFields();
+            $this->row = null;
+        }
 
         return $this;
     }
 
     /**
      * The fields to write: name in the table => value, for every field property that has a value, parent
-     * classes first, each in the order of its declaration.
+     * classes first, each in the order of its declaration. For a stored record these are its changes.
      *
      * @internal for the Persister
      * @return array<string, mixed>
@@ -239,6 +268,7 @@ abstract class RecordFactory
     {
         $this->uid = $uid;
         $this->row = null;
+        $this->emptyFields();
     }
 
     /**
@@ -253,13 +283,36 @@ abstract class RecordFactory
     }
 
     /**
-     * The setters of a factory call it first: a stored record is changed with update().
+     * Takes the value from every field property, so that only what is set from now on is a change.
+     *
+     * A typed property that was unset has no value, like one that was never assigned: reading it is an
+     * error, assigning it works as before.
      */
-    protected function assertNotPersisted(): void
+    private function emptyFields(): void
+    {
+        foreach ($this->fieldProperties() as $property) {
+            // unset() needs the scope of the declaring class to reach a private property
+            \Closure::bind(function (string $name): void {
+                unset($this->$name); // @phpstan-ignore property.dynamicName (the name comes from reflection)
+            }, $this, $property->class)($property->name);
+        }
+    }
+
+    private function assertNoChanges(): void
+    {
+        if ($this->uid !== null && $this->values() !== []) {
+            throw new \LogicException(
+                sprintf('Record %s:%d has changes that are not stored (%s): call update() before reading it.', static::TABLE, $this->uid, implode(', ', array_keys($this->values()))),
+                1795600016,
+            );
+        }
+    }
+
+    private function assertNotPersisted(): void
     {
         if ($this->uid !== null) {
             throw new \LogicException(
-                sprintf('Record %s:%d is already persisted, use update() to change it.', static::TABLE, $this->uid),
+                sprintf('Record %s:%d is already persisted: its page and its uid cannot be changed.', static::TABLE, $this->uid),
                 1763560003,
             );
         }
@@ -290,9 +343,11 @@ abstract class RecordFactory
                 if ($field === null) {
                     continue;
                 }
-                if ($property->isStatic() || !$property->hasType()) {
+                // a readonly or hooked property cannot be emptied once the record is stored
+                $hooked = \PHP_VERSION_ID >= 80400 && $property->hasHooks();
+                if ($property->isStatic() || !$property->hasType() || $property->isReadOnly() || $hooked) {
                     throw new \LogicException(
-                        sprintf('%s::$%s is marked #[Field], but a field is a typed property of the instance.', $class->name, $property->name),
+                        sprintf('%s::$%s is marked #[Field], but a field is a typed property of the instance that is not readonly and has no hooks.', $class->name, $property->name),
                         1795600012,
                     );
                 }

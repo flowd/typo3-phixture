@@ -8,6 +8,7 @@ use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Site\PageNode;
 use Flowd\Typo3Phixture\Site\SiteContext;
 use Flowd\Typo3Phixture\Site\SitePageTree;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\StoredPageFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
@@ -144,12 +145,6 @@ final class SitePageTreeTest extends TestCase
 
     private static function persistedPage(int $uid, bool $siteRoot = false): PageFactory
     {
-        $page = PageFactory::new();
-        if ($siteRoot) {
-            $page->siteRoot();
-        }
-        $page->markPersisted($uid);
-
-        return $page;
+        return StoredPageFactory::stored($uid, ['is_siteroot' => (int)$siteRoot]);
     }
 }
