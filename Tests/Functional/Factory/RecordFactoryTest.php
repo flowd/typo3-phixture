@@ -173,16 +173,38 @@ final class RecordFactoryTest extends FixtureTestCase
     }
 
     #[Test]
-    public function recordCannotBeReadWhileTheFactoryHasChangesThatAreNotStored(): void
+    public function recordCreatesARecordThatIsNotPersistedYet(): void
+    {
+        $content = (new ContentFactory())->under(1)->header('Hello');
+
+        $record = $content->record();
+
+        self::assertTrue($content->isPersisted());
+        self::assertSame($content->uid(), $record->getUid());
+        self::assertSame('Hello', $record->get('header'));
+    }
+
+    #[Test]
+    public function recordStoresTheChangesOfTheFactory(): void
+    {
+        $content = (new ContentFactory())->under(1)->header('Before')->create();
+        $content->header('After');
+
+        self::assertSame('After', $content->record()->get('header'));
+        self::assertSame([], $content->values());
+        self::assertSame('After', $this->rows('tt_content')[0]['header']);
+    }
+
+    #[Test]
+    public function recordThatWasHandedOutStoresTheChangesTheFactoryGotSince(): void
     {
         $content = (new ContentFactory())->under(1)->header('Before')->create();
         $record = $content->record();
+
         $content->header('After');
 
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionCode(1795600016);
-
-        $record->get('header');
+        self::assertSame('After', $record->get('header'));
+        self::assertSame('After', $this->rows('tt_content')[0]['header']);
     }
 
     #[Test]

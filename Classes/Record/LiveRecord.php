@@ -9,9 +9,9 @@ use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 
 /**
- * The stored record of a factory as a record object of TYPO3 that stays current: every call reads the
- * record again, so the object shows an update() of the record or of a related one that came after it was
- * handed out.
+ * The stored record of a factory as a record object of TYPO3 that stays current: every call stores the
+ * changes the factory got since and reads the record again, so the object shows a change of the record or
+ * an update() of a related one that came after it was handed out.
  *
  * What a call returns is as it was at that moment: a collection of related records does not change later.
  */
