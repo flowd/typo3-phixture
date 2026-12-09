@@ -26,7 +26,7 @@ final class FileFactory extends FileReferenceFactory
         if ($name !== null) {
             self::assertIsFileName($name);
         }
-        $factory = self::new();
+        $factory = new self();
         $factory->source = $path;
         $factory->name = $name;
 

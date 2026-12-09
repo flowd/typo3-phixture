@@ -120,10 +120,13 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
    the stored record, and `update()` writes exactly the changes:
 
    ```php
-   $text = TextFactory::new()->header('Hello')->create();
+   $text = (new TextFactory())->header('Hello')->create();
 
    $text->header('Changed')->update();   // writes the header, nothing else
    ```
+
+   A factory is created with `new`. Up to PHP 8.3 a call on it needs the parentheses around it,
+   `(new TextFactory())->header(...)`; from PHP 8.4 on `new TextFactory()->header(...)` works as well.
 
    With a change that is not stored, `create()`, `row()`, `get()` and `record()` throw: call `update()`
    first. The fields of a stored record are read with `get()`, `row()` or `record()`, not from the
@@ -137,8 +140,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
        #[Test]
        public function rendersHeadline(): void
        {
-           $text = TextFactory::new()->header('Hello');
-           $page = PageFactory::new()->in($this->site())->title('Vector')->with($text)->create();
+           $text = (new TextFactory())->header('Hello');
+           $page = (new PageFactory())->in($this->site())->title('Vector')->with($text)->create();
 
            $dom = $this->visit($page);
 
@@ -174,8 +177,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 
   ```php
   $tree = new PageTreeBuilder(newFactory: static fn(PageNode $page): PageFactory => match ($page->doktype) {
-      ProductPageFactory::DOKTYPE => ProductPageFactory::new()->with(TextFactory::new()),
-      default => PageFactory::new(),
+      ProductPageFactory::DOKTYPE => (new ProductPageFactory())->with(new TextFactory()),
+      default => new PageFactory(),
   });
   $tree->add($declaredPages, $rootPageId);
   (new Persister())->persist(...$tree->newPages());

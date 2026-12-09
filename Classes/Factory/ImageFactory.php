@@ -18,7 +18,7 @@ final class ImageFactory extends FileReferenceFactory
      */
     public static function placeholder(int $width = 1600, int $height = 900): static
     {
-        $factory = self::new();
+        $factory = new self();
         $factory->width = $width;
         $factory->height = $height;
 

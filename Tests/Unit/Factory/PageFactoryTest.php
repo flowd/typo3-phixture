@@ -15,7 +15,7 @@ final class PageFactoryTest extends TestCase
     #[Test]
     public function isAVisibleStandardPageByDefault(): void
     {
-        $page = PageFactory::new();
+        $page = new PageFactory();
 
         self::assertSame('pages', $page->table());
         self::assertSame(['title' => 'Page', 'doktype' => PageRepository::DOKTYPE_DEFAULT, 'hidden' => 0], $page->values());
@@ -24,7 +24,7 @@ final class PageFactoryTest extends TestCase
     #[Test]
     public function settersFillTheFieldsOfThePage(): void
     {
-        $page = PageFactory::new()
+        $page = (new PageFactory())
             ->title('Products')
             ->slug('/products')
             ->doktype(PageRepository::DOKTYPE_SYSFOLDER)
@@ -44,13 +44,13 @@ final class PageFactoryTest extends TestCase
     #[Test]
     public function hiddenCanBeTakenBack(): void
     {
-        self::assertSame(0, PageFactory::new()->hidden()->hidden(false)->values()['hidden']);
+        self::assertSame(0, (new PageFactory())->hidden()->hidden(false)->values()['hidden']);
     }
 
     #[Test]
     public function siteRootIsTheRootOfASite(): void
     {
-        $values = PageFactory::new()->siteRoot()->values();
+        $values = (new PageFactory())->siteRoot()->values();
 
         self::assertSame(1, $values['is_siteroot']);
         self::assertSame('/', $values['slug']);
@@ -59,11 +59,11 @@ final class PageFactoryTest extends TestCase
     #[Test]
     public function recordsOfThePageKeepTheOrderOfTheTest(): void
     {
-        $first = ContentFactory::new();
-        $second = ContentFactory::new();
-        $third = ContentFactory::new();
+        $first = new ContentFactory();
+        $second = new ContentFactory();
+        $third = new ContentFactory();
 
-        $page = PageFactory::new()->with($first, $second)->with($third);
+        $page = (new PageFactory())->with($first, $second)->with($third);
 
         self::assertSame([$first, $second, $third], $page->attachedRecords());
     }
@@ -71,18 +71,18 @@ final class PageFactoryTest extends TestCase
     #[Test]
     public function hasNoRecordsByDefault(): void
     {
-        self::assertSame([], PageFactory::new()->attachedRecords());
+        self::assertSame([], (new PageFactory())->attachedRecords());
     }
 
     #[Test]
     public function persistedPageTakesNoFurtherRecords(): void
     {
-        $page = PageFactory::new();
+        $page = new PageFactory();
         $page->markPersisted(3);
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560202);
 
-        $page->with(ContentFactory::new());
+        $page->with(new ContentFactory());
     }
 }

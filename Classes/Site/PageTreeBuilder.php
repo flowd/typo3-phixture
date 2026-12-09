@@ -35,7 +35,7 @@ final class PageTreeBuilder
     public function __construct(array $existingPages = [], ?\Closure $newFactory = null)
     {
         $this->pagesByUid = $existingPages;
-        $this->newFactory = $newFactory ?? static fn(PageNode $page): PageFactory => PageFactory::new();
+        $this->newFactory = $newFactory ?? static fn(PageNode $page): PageFactory => new PageFactory();
     }
 
     /**

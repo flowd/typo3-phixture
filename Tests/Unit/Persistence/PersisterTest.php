@@ -44,7 +44,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560106);
 
-        (new Persister())->persist(PageFactory::new()->under(0));
+        (new Persister())->persist((new PageFactory())->under(0));
     }
 
     #[Test]
@@ -66,14 +66,14 @@ final class PersisterTest extends UnitTestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560104);
 
-        (new Persister())->persist(ContentFactory::new());
+        (new Persister())->persist(new ContentFactory());
     }
 
     #[Test]
     public function persistedRootsNeedNoDataHandlerRun(): void
     {
         $this->logInBackendUser();
-        $page = PageFactory::new();
+        $page = new PageFactory();
         $page->markPersisted(4);
 
         (new Persister())->persist($page);
@@ -86,7 +86,7 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun();
-        $page = PageFactory::new()->under(3)->title('Products');
+        $page = (new PageFactory())->under(3)->title('Products');
 
         (new Persister())->persist($page);
 
@@ -106,7 +106,7 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun(static fn(array $row): int => (int)($row['uid'] ?? 0));
-        $page = PageFactory::new()->under(0)->withUid(42);
+        $page = (new PageFactory())->under(0)->withUid(42);
 
         (new Persister())->persist($page);
 
@@ -124,7 +124,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1763560102);
 
-        (new Persister())->persist(PageFactory::new()->under(0)->withUid(42));
+        (new Persister())->persist((new PageFactory())->under(0)->withUid(42));
     }
 
     #[Test]
@@ -132,9 +132,9 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun();
-        $first = ContentFactory::new()->header('First');
-        $second = ContentFactory::new()->header('Second');
-        $page = PageFactory::new()->under(1)->with($first, $second);
+        $first = (new ContentFactory())->header('First');
+        $second = (new ContentFactory())->header('Second');
+        $page = (new PageFactory())->under(1)->with($first, $second);
 
         (new Persister())->persist($page);
 
@@ -161,9 +161,9 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun();
-        $parent = PageFactory::new()->under(1)->title('Parent');
-        $child = PageFactory::new()->under($parent)->title('Child');
-        $grandchild = PageFactory::new()->under($child)->title('Grandchild');
+        $parent = (new PageFactory())->under(1)->title('Parent');
+        $child = (new PageFactory())->under($parent)->title('Child');
+        $grandchild = (new PageFactory())->under($child)->title('Grandchild');
 
         // the deepest page first: the order of the roots must not matter
         (new Persister())->persist($grandchild, $child, $parent);
@@ -181,10 +181,10 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun();
-        $page = PageFactory::new();
+        $page = new PageFactory();
         $page->markPersisted(8);
 
-        (new Persister())->persist(ContentFactory::new()->under($page));
+        (new Persister())->persist((new ContentFactory())->under($page));
 
         self::assertSame(['tt_content'], array_keys($this->dataMaps[0]));
         self::assertSame(8, array_values($this->dataMaps[0]['tt_content'])[0]['pid']);
@@ -198,7 +198,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectSchemaLookups(1);
         $first = ChildFactory::titled('First');
         $second = ChildFactory::titled('Second');
-        $item = ItemFactory::new()->under(5)->children($first, $second);
+        $item = (new ItemFactory())->under(5)->children($first, $second);
 
         (new Persister())->persist($item);
 
@@ -219,8 +219,8 @@ final class PersisterTest extends UnitTestCase
         $this->expectDataHandlerRun();
         $this->expectSchemaLookups(2);
         $child = ChildFactory::titled('Child');
-        $item = ItemFactory::new()->children($child);
-        $owner = ItemFactory::new()->under(5)->related($item);
+        $item = (new ItemFactory())->children($child);
+        $owner = (new ItemFactory())->under(5)->related($item);
 
         // the item is collected before the record it gets its page from
         (new Persister())->persist($item, $owner);
@@ -236,8 +236,8 @@ final class PersisterTest extends UnitTestCase
         $this->expectDataHandlerRun();
         $this->expectSchemaLookups(2);
         $shared = ChildFactory::titled('Shared');
-        $first = ItemFactory::new()->under(5)->children($shared);
-        $second = ItemFactory::new()->under(5)->related($shared);
+        $first = (new ItemFactory())->under(5)->children($shared);
+        $second = (new ItemFactory())->under(5)->related($shared);
 
         (new Persister())->persist($first, $second);
 
@@ -254,7 +254,7 @@ final class PersisterTest extends UnitTestCase
         $child = ChildFactory::titled('Stored');
         $child->markPersisted(77);
 
-        (new Persister())->persist(ItemFactory::new()->under(5)->children($child));
+        (new Persister())->persist((new ItemFactory())->under(5)->children($child));
 
         self::assertSame(['tx_phixturefixture_item'], array_keys($this->dataMaps[0]));
         self::assertSame('77', array_values($this->dataMaps[0]['tx_phixturefixture_item'])[0]['children']);
@@ -265,7 +265,7 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectSchemaLookups(1);
-        $item = ItemFactory::new()->under(5)->relatedOfAnyKind([ChildFactory::titled('Child'), ['no' => 'uid']]);
+        $item = (new ItemFactory())->under(5)->relatedOfAnyKind([ChildFactory::titled('Child'), ['no' => 'uid']]);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1763560105);
@@ -283,7 +283,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectExceptionCode(1763560103);
         $this->expectExceptionMessageMatches('/Attempt to insert record on page 3 denied/');
 
-        (new Persister())->persist(PageFactory::new()->under(3));
+        (new Persister())->persist((new PageFactory())->under(3));
     }
 
     #[Test]
@@ -296,7 +296,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1763560101);
 
-        (new Persister())->persist(PageFactory::new()->under(3));
+        (new Persister())->persist((new PageFactory())->under(3));
     }
 
     #[Test]
@@ -304,7 +304,7 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectDataHandlerRun();
-        $page = PageFactory::new();
+        $page = new PageFactory();
         $page->markPersisted(9);
 
         (new Persister())->update($page, ['title' => 'Changed']);
@@ -319,7 +319,7 @@ final class PersisterTest extends UnitTestCase
         $this->expectDataHandlerRun();
         $this->expectDataHandlerRun();
         $this->expectSchemaLookups(1);
-        $item = ItemFactory::new()->under(5);
+        $item = (new ItemFactory())->under(5);
         $item->markPersisted(9);
         $child = ChildFactory::titled('New');
 

@@ -19,7 +19,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function createStoresTheRecordAndMakesTheFactoryItsHandle(): void
     {
-        $content = ContentFactory::new()->under($this->pageTree()->rootPage())->header('Hello')->create();
+        $content = (new ContentFactory())->under($this->pageTree()->rootPage())->header('Hello')->create();
 
         self::assertTrue($content->isPersisted());
         self::assertGreaterThan(0, $content->uid());
@@ -32,7 +32,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function createTwiceStoresOneRecord(): void
     {
-        $content = ContentFactory::new()->under(1)->create();
+        $content = (new ContentFactory())->under(1)->create();
         $uid = $content->uid();
 
         $content->create();
@@ -44,7 +44,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function withUidStoresTheRecordWithThatUid(): void
     {
-        $page = PageFactory::new()->in($this->site())->withUid(4711)->create();
+        $page = (new PageFactory())->in($this->site())->withUid(4711)->create();
 
         self::assertSame(4711, $page->uid());
         self::assertSame(1, $page->pid());
@@ -53,7 +53,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function rowHasWhatDataHandlerGenerates(): void
     {
-        $page = PageFactory::new()->in($this->site())->title('Our products')->create();
+        $page = (new PageFactory())->in($this->site())->title('Our products')->create();
 
         self::assertSame('/our-products', $page->get('slug'));
     }
@@ -61,7 +61,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function updateChangesTheStoredRecord(): void
     {
-        $content = ContentFactory::new()->under(1)->header('Before')->create();
+        $content = (new ContentFactory())->under(1)->header('Before')->create();
         self::assertSame('Before', $content->get('header'));
 
         $content->header('After')->update();
@@ -73,7 +73,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function updateWritesOnlyTheChanges(): void
     {
-        $content = ContentFactory::new()->under(1)->header('Before')->bodytext('Text')->create();
+        $content = (new ContentFactory())->under(1)->header('Before')->bodytext('Text')->create();
         $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['header' => 'Edited'], ['uid' => $content->uid()]);
 
         $content->bodytext('Changed')->update();
@@ -86,8 +86,8 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function updateStoresTheNewRecordsOfARelation(): void
     {
-        $page = PageFactory::new()->in($this->site())->create();
-        $item = ItemFactory::new()->under($page)->create();
+        $page = (new PageFactory())->in($this->site())->create();
+        $item = (new ItemFactory())->under($page)->create();
         $child = ChildFactory::titled('Added later');
 
         $item->children($child)->update();
@@ -100,7 +100,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function recordIsTheStoredRecordAsARecordObjectOfTypo3(): void
     {
-        $content = ContentFactory::new()->under(1)->header('Hello')->create();
+        $content = (new ContentFactory())->under(1)->header('Hello')->create();
 
         $record = $content->record();
 
@@ -116,8 +116,8 @@ final class RecordFactoryTest extends FixtureTestCase
     {
         $first = ChildFactory::titled('First');
         $second = ChildFactory::titled('Second');
-        $page = PageFactory::new()->in($this->site())->title('Linked');
-        $item = ItemFactory::new()->under(1)->children($first, $second)->page($page)->create();
+        $page = (new PageFactory())->in($this->site())->title('Linked');
+        $item = (new ItemFactory())->under(1)->children($first, $second)->page($page)->create();
 
         $record = $item->record();
 
@@ -140,7 +140,7 @@ final class RecordFactoryTest extends FixtureTestCase
     public function recordResolvesAFileFieldToItsFileReferences(): void
     {
         $document = FileFactory::fromPath(__DIR__ . '/../../Fixtures/Files/document.txt')->title('Terms');
-        $item = ItemFactory::new()->under(1)->document($document)->create();
+        $item = (new ItemFactory())->under(1)->document($document)->create();
 
         $references = iterator_to_array($item->record()->get('document'), false);
 
@@ -156,7 +156,7 @@ final class RecordFactoryTest extends FixtureTestCase
     public function recordShowsTheUpdatesThatCameAfterItWasHandedOut(): void
     {
         $child = ChildFactory::titled('Before');
-        $item = ItemFactory::new()->under(1)->title('Before')->children($child)->create();
+        $item = (new ItemFactory())->under(1)->title('Before')->children($child)->create();
         $record = $item->record();
         $snapshot = $record->snapshot();
         self::assertSame('Before', $record->get('title'));
@@ -175,7 +175,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function recordCannotBeReadWhileTheFactoryHasChangesThatAreNotStored(): void
     {
-        $content = ContentFactory::new()->under(1)->header('Before')->create();
+        $content = (new ContentFactory())->under(1)->header('Before')->create();
         $record = $content->record();
         $content->header('After');
 
@@ -188,7 +188,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function recordOfARecordThatVanishedIsReported(): void
     {
-        $content = ContentFactory::new()->under(1)->create();
+        $content = (new ContentFactory())->under(1)->create();
         $this->getConnectionPool()->getConnectionForTable('tt_content')->delete('tt_content', ['uid' => $content->uid()]);
 
         $this->expectException(\RuntimeException::class);
@@ -200,7 +200,7 @@ final class RecordFactoryTest extends FixtureTestCase
     #[Test]
     public function rowOfARecordThatVanishedIsReported(): void
     {
-        $content = ContentFactory::new()->under(1)->create();
+        $content = (new ContentFactory())->under(1)->create();
         $this->getConnectionPool()->getConnectionForTable('tt_content')->delete('tt_content', ['uid' => $content->uid()]);
 
         $this->expectException(\RuntimeException::class);

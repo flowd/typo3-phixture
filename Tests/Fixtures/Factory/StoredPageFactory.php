@@ -19,7 +19,7 @@ final class StoredPageFactory extends PageFactory
      */
     public static function stored(int $uid, array $row = []): static
     {
-        $page = self::new();
+        $page = new self();
         $page->markPersisted($uid);
         $page->storedRow = ['uid' => $uid, ...$row];
 

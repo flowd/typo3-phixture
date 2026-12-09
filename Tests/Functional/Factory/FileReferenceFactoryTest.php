@@ -20,7 +20,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
     {
         $image = ImageFactory::placeholder(40, 30)->alternative('Alternative')->title('Title')->description('Description');
 
-        $item = ItemFactory::new()->under(1)->image($image)->create();
+        $item = (new ItemFactory())->under(1)->image($image)->create();
 
         self::assertSame(1, (int)$item->get('image'));
         self::assertSame('tx_phixturefixture_item', $image->get('tablenames'));
@@ -42,7 +42,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $first = ImageFactory::placeholder(10, 10);
         $second = ImageFactory::placeholder(20, 20);
 
-        $item = ItemFactory::new()->under(1)->image($first, $second)->create();
+        $item = (new ItemFactory())->under(1)->image($first, $second)->create();
 
         $references = $this->rows('sys_file_reference', 'sorting_foreign');
         self::assertSame(2, (int)$item->get('image'));
@@ -55,7 +55,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $first = ImageFactory::placeholder(40, 30);
         $second = ImageFactory::placeholder(40, 30);
 
-        ItemFactory::new()->under(1)->image($first, $second)->create();
+        (new ItemFactory())->under(1)->image($first, $second)->create();
 
         self::assertSame((int)$first->get('uid_local'), (int)$second->get('uid_local'));
         self::assertCount(1, $this->rows('sys_file'));
@@ -67,7 +67,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $inFolder = ImageFactory::placeholder(10, 10)->inFolder('/products/');
         $inRoot = ImageFactory::placeholder(20, 20)->inFolder('');
 
-        ItemFactory::new()->under(1)->image($inFolder, $inRoot)->create();
+        (new ItemFactory())->under(1)->image($inFolder, $inRoot)->create();
 
         self::assertSame('/products/placeholder-10x10.png', $this->fileOf($inFolder)['identifier']);
         self::assertSame('/placeholder-20x20.png', $this->fileOf($inRoot)['identifier']);
@@ -78,7 +78,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
     {
         $image = ImageFactory::placeholder(40, 30)->fileMetadata(['title' => 'Title of the file', 'alternative' => 'Alternative of the file']);
 
-        ItemFactory::new()->under(1)->image($image)->create();
+        (new ItemFactory())->under(1)->image($image)->create();
 
         $metadata = $this->rows('sys_file_metadata');
         self::assertCount(1, $metadata);
@@ -93,7 +93,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $first = ImageFactory::placeholder(40, 30)->fileMetadata(['alternative' => 'Cat']);
         $second = ImageFactory::placeholder(40, 30)->fileMetadata(['alternative' => 'Cat', 'title' => 'A cat']);
 
-        ItemFactory::new()->under(1)->image($first, $second)->create();
+        (new ItemFactory())->under(1)->image($first, $second)->create();
 
         $metadata = $this->rows('sys_file_metadata');
         self::assertCount(1, $metadata);
@@ -110,26 +110,26 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1795600004);
 
-        ItemFactory::new()->under(1)->image($first, $second)->create();
+        (new ItemFactory())->under(1)->image($first, $second)->create();
     }
 
     #[Test]
     public function sameNameCannotStandForAnotherFile(): void
     {
-        ItemFactory::new()->under(1)->document(FileFactory::fromPath(self::DOCUMENT, 'terms.txt'))->create();
+        (new ItemFactory())->under(1)->document(FileFactory::fromPath(self::DOCUMENT, 'terms.txt'))->create();
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1795600003);
 
-        ItemFactory::new()->under(1)->document(FileFactory::fromPath(__FILE__, 'terms.txt'))->create();
+        (new ItemFactory())->under(1)->document(FileFactory::fromPath(__FILE__, 'terms.txt'))->create();
     }
 
     #[Test]
     public function temporaryFileOfAnImportIsRemoved(): void
     {
-        ItemFactory::new()->under(1)->image(ImageFactory::placeholder(40, 30))->create();
+        (new ItemFactory())->under(1)->image(ImageFactory::placeholder(40, 30))->create();
         try {
-            ItemFactory::new()->under(1)->document(FileFactory::fromPath(self::DOCUMENT, 'placeholder-40x30.png'))->create();
+            (new ItemFactory())->under(1)->document(FileFactory::fromPath(self::DOCUMENT, 'placeholder-40x30.png'))->create();
             self::fail('Expected the import of another file with the same name to fail.');
         } catch (\LogicException) {
         }
@@ -142,7 +142,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
     {
         $document = FileFactory::fromPath(self::DOCUMENT);
 
-        $item = ItemFactory::new()->under(1)->document($document)->create();
+        $item = (new ItemFactory())->under(1)->document($document)->create();
 
         self::assertSame(1, (int)$item->get('document'));
         self::assertSame('/phixture/document.txt', $this->fileOf($document)['identifier']);
@@ -155,7 +155,7 @@ final class FileReferenceFactoryTest extends FixtureTestCase
     {
         $document = FileFactory::fromPath(self::DOCUMENT, 'terms.txt');
 
-        ItemFactory::new()->under(1)->document($document)->create();
+        (new ItemFactory())->under(1)->document($document)->create();
 
         self::assertSame('/phixture/terms.txt', $this->fileOf($document)['identifier']);
     }

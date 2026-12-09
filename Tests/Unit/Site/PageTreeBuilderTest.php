@@ -45,7 +45,7 @@ final class PageTreeBuilderTest extends TestCase
     #[Test]
     public function storesTheTopLevelBelowTheGivenParent(): void
     {
-        $parent = PageFactory::new();
+        $parent = new PageFactory();
         $tree = new PageTreeBuilder();
 
         $belowUid = $tree->add([new PageNode('Below a uid')], 12);
@@ -101,7 +101,7 @@ final class PageTreeBuilderTest extends TestCase
     #[Test]
     public function pageWithAUidThatExistsIsNotBuiltAgain(): void
     {
-        $storage = PageFactory::new();
+        $storage = new PageFactory();
         $storage->markPersisted(30);
         $tree = new PageTreeBuilder([30 => $storage]);
 
@@ -139,7 +139,7 @@ final class PageTreeBuilderTest extends TestCase
         $tree = new PageTreeBuilder(newFactory: static function (PageNode $page) use (&$declared): PageFactory {
             $declared[] = $page->title;
 
-            return PageFactory::new()->siteRoot()->navHide();
+            return (new PageFactory())->siteRoot()->navHide();
         });
 
         [$page] = $tree->add([new PageNode('Main', 1, slug: '/main')]);
@@ -155,7 +155,7 @@ final class PageTreeBuilderTest extends TestCase
     #[Test]
     public function doesNotAskForAFactoryOfAPageThatExists(): void
     {
-        $root = PageFactory::new();
+        $root = new PageFactory();
         $root->markPersisted(1);
         $tree = new PageTreeBuilder(
             [1 => $root],

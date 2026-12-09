@@ -24,19 +24,19 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function startsWithTheDefaultsOfItsProperties(): void
     {
-        self::assertSame(['CType' => 'text', 'colPos' => 0, 'header' => 'Content'], ContentFactory::new()->values());
+        self::assertSame(['CType' => 'text', 'colPos' => 0, 'header' => 'Content'], (new ContentFactory())->values());
     }
 
     #[Test]
     public function propertyWithoutAValueIsNotAField(): void
     {
-        self::assertSame([], ChildFactory::new()->values());
+        self::assertSame([], (new ChildFactory())->values());
     }
 
     #[Test]
     public function propertyIsMappedToTheNameOfItsField(): void
     {
-        $content = ContentFactory::new()->bodytext('Text');
+        $content = (new ContentFactory())->bodytext('Text');
 
         self::assertSame(
             ['CType' => 'text', 'colPos' => 0, 'header' => 'Content', 'bodytext' => 'Text'],
@@ -49,31 +49,21 @@ final class RecordFactoryTest extends TestCase
     {
         self::assertSame(
             ['title', 'doktype', 'hidden', 'slug', 'is_siteroot', 'nav_hide'],
-            array_keys(PageFactory::new()->navHide()->siteRoot()->slug('/')->values()),
+            array_keys((new PageFactory())->navHide()->siteRoot()->slug('/')->values()),
         );
     }
 
     #[Test]
     public function namesItsTable(): void
     {
-        self::assertSame('tt_content', ContentFactory::new()->table());
-    }
-
-    #[Test]
-    public function newCreatesANewInstanceWithEveryCall(): void
-    {
-        // that it is an instance of the called type is what the return type "static" says
-        $first = ContentFactory::new();
-        $second = ContentFactory::new();
-
-        self::assertNotSame($first, $second);
+        self::assertSame('tt_content', (new ContentFactory())->table());
     }
 
     #[Test]
     public function fieldsKeepFactoriesAsValues(): void
     {
         $child = ChildFactory::titled('Child');
-        $item = ItemFactory::new()->children($child);
+        $item = (new ItemFactory())->children($child);
 
         self::assertSame([$child], $item->values()['children']);
     }
@@ -108,27 +98,27 @@ final class RecordFactoryTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode($code);
 
-        $factory::new()->values();
+        (new $factory())->values();
     }
 
     #[Test]
     public function hasNoPageUntilItIsGivenOne(): void
     {
-        self::assertNull(ContentFactory::new()->storagePage());
+        self::assertNull((new ContentFactory())->storagePage());
     }
 
     #[Test]
     public function underTakesAPageUid(): void
     {
-        self::assertSame(12, ContentFactory::new()->under(12)->storagePage());
+        self::assertSame(12, (new ContentFactory())->under(12)->storagePage());
     }
 
     #[Test]
     public function underTakesAPageFactory(): void
     {
-        $page = PageFactory::new();
+        $page = new PageFactory();
 
-        self::assertSame($page, ContentFactory::new()->under($page)->storagePage());
+        self::assertSame($page, (new ContentFactory())->under($page)->storagePage());
     }
 
     #[Test]
@@ -137,13 +127,13 @@ final class RecordFactoryTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1795600001);
 
-        ContentFactory::new()->under(ChildFactory::titled('No page'));
+        (new ContentFactory())->under(ChildFactory::titled('No page'));
     }
 
     #[Test]
     public function inheritsThePageOfTheReferencingRecord(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->inheritPage(12);
 
         self::assertSame(12, $content->storagePage());
@@ -152,7 +142,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function ownPageWinsOverAnInheritedOne(): void
     {
-        $content = ContentFactory::new()->under(5);
+        $content = (new ContentFactory())->under(5);
         $content->inheritPage(12);
 
         self::assertSame(5, $content->storagePage());
@@ -161,25 +151,25 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function hasNoSuggestedUidByDefault(): void
     {
-        self::assertNull(ContentFactory::new()->suggestedUid());
+        self::assertNull((new ContentFactory())->suggestedUid());
     }
 
     #[Test]
     public function withUidSuggestsTheUid(): void
     {
-        self::assertSame(42, ContentFactory::new()->withUid(42)->suggestedUid());
+        self::assertSame(42, (new ContentFactory())->withUid(42)->suggestedUid());
     }
 
     #[Test]
     public function hasNoAttachedRecords(): void
     {
-        self::assertSame([], ContentFactory::new()->attachedRecords());
+        self::assertSame([], (new ContentFactory())->attachedRecords());
     }
 
     #[Test]
     public function isNotPersistedAtFirst(): void
     {
-        self::assertFalse(ContentFactory::new()->isPersisted());
+        self::assertFalse((new ContentFactory())->isPersisted());
     }
 
     #[Test]
@@ -188,7 +178,7 @@ final class RecordFactoryTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560001);
 
-        ContentFactory::new()->record();
+        (new ContentFactory())->record();
     }
 
     #[Test]
@@ -197,13 +187,13 @@ final class RecordFactoryTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560001);
 
-        ContentFactory::new()->uid();
+        (new ContentFactory())->uid();
     }
 
     #[Test]
     public function markPersistedMakesItTheHandleOfTheRecord(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
 
         self::assertTrue($content->isPersisted());
@@ -213,7 +203,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function createDoesNothingForAPersistedRecord(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
 
         self::assertSame($content, $content->create());
@@ -223,8 +213,8 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function fieldsAreEmptiedOnceTheRecordIsPersisted(): void
     {
-        $image = ImageFactory::new()->alternative('Stored');
-        $content = ContentFactory::new()->header('Stored')->bodytext('Text');
+        $image = (new ImageFactory())->alternative('Stored');
+        $content = (new ContentFactory())->header('Stored')->bodytext('Text');
         $image->markPersisted(3);
         $content->markPersisted(7);
 
@@ -235,7 +225,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function fieldSetOnAPersistedRecordIsAChange(): void
     {
-        $content = ContentFactory::new()->header('Stored');
+        $content = (new ContentFactory())->header('Stored');
         $content->markPersisted(7);
 
         $content->bodytext('Changed');
@@ -246,7 +236,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function publicFieldPropertyIsSetWithoutASetter(): void
     {
-        $tag = TagFactory::new();
+        $tag = new TagFactory();
         $tag->title = 'Tag';
 
         self::assertSame(['title' => 'Tag'], $tag->values());
@@ -255,7 +245,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function createOfAPersistedRecordWithChangesIsRejected(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
         $content->header('Changed');
 
@@ -268,7 +258,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function persistedRecordWithChangesCannotBeRead(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
         $content->header('Changed');
 
@@ -284,13 +274,13 @@ final class RecordFactoryTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1763560001);
 
-        ContentFactory::new()->header('Changed')->update();
+        (new ContentFactory())->header('Changed')->update();
     }
 
     #[Test]
     public function updateWithoutAChangeDoesNothing(): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
 
         self::assertSame($content, $content->update());
@@ -312,7 +302,7 @@ final class RecordFactoryTest extends TestCase
     #[DataProvider('placementsOfAPersistedRecord')]
     public function pageAndUidOfAPersistedRecordCannotBeChanged(\Closure $change): void
     {
-        $content = ContentFactory::new();
+        $content = new ContentFactory();
         $content->markPersisted(7);
 
         $this->expectException(\LogicException::class);

@@ -24,9 +24,9 @@ final class PersisterTest extends FixtureTestCase
     {
         $first = ChildFactory::titled('First');
         $second = ChildFactory::titled('Second');
-        $page = PageFactory::new()->in($this->site());
+        $page = (new PageFactory())->in($this->site());
 
-        $item = ItemFactory::new()->under($page)->children($first, $second)->create();
+        $item = (new ItemFactory())->under($page)->children($first, $second)->create();
 
         self::assertSame(2, (int)$item->get('children'));
         self::assertSame($item->uid(), (int)$first->get('item'));
@@ -38,7 +38,7 @@ final class PersisterTest extends FixtureTestCase
     #[Test]
     public function selectWithMmTableWritesTheMmRows(): void
     {
-        $item = ItemFactory::new()->under(1)->tags(2, 1)->create();
+        $item = (new ItemFactory())->under(1)->tags(2, 1)->create();
 
         self::assertSame(2, (int)$item->get('tags'));
         $relations = $this->rows('tx_phixturefixture_item_tag_mm', 'sorting');
@@ -49,9 +49,9 @@ final class PersisterTest extends FixtureTestCase
     #[Test]
     public function groupOnOneTableStoresPlainUids(): void
     {
-        $page = PageFactory::new()->in($this->site());
+        $page = (new PageFactory())->in($this->site());
 
-        $item = ItemFactory::new()->under(1)->page($page)->create();
+        $item = (new ItemFactory())->under(1)->page($page)->create();
 
         self::assertSame((string)$page->uid(), (string)$item->get('page'));
     }
@@ -59,10 +59,10 @@ final class PersisterTest extends FixtureTestCase
     #[Test]
     public function groupOnSeveralTablesStoresUidsWithTheirTable(): void
     {
-        $page = PageFactory::new()->in($this->site());
+        $page = (new PageFactory())->in($this->site());
         $child = ChildFactory::titled('Related');
 
-        $item = ItemFactory::new()->under(1)->related($page, $child)->create();
+        $item = (new ItemFactory())->under(1)->related($page, $child)->create();
 
         self::assertSame(
             sprintf('pages_%d,tx_phixturefixture_child_%d', $page->uid(), $child->uid()),
@@ -74,8 +74,8 @@ final class PersisterTest extends FixtureTestCase
     public function recordReferencedFromTwoRecordsIsStoredOnce(): void
     {
         $shared = ChildFactory::titled('Shared');
-        $first = ItemFactory::new()->under(1)->related($shared);
-        $second = ItemFactory::new()->under(1)->related($shared);
+        $first = (new ItemFactory())->under(1)->related($shared);
+        $second = (new ItemFactory())->under(1)->related($shared);
 
         (new Persister())->persist($first, $second);
 
@@ -87,8 +87,8 @@ final class PersisterTest extends FixtureTestCase
     #[Test]
     public function severalGraphsAreWrittenWithOneRun(): void
     {
-        $first = PageFactory::new()->in($this->site())->title('First')->with(ContentFactory::new());
-        $second = PageFactory::new()->in($this->site())->title('Second')->with(ContentFactory::new());
+        $first = (new PageFactory())->in($this->site())->title('First')->with(new ContentFactory());
+        $second = (new PageFactory())->in($this->site())->title('Second')->with(new ContentFactory());
 
         (new Persister())->persist($first, $second);
 
@@ -104,7 +104,7 @@ final class PersisterTest extends FixtureTestCase
     {
         $child = ChildFactory::titled('Stored')->under(1)->create();
 
-        $item = ItemFactory::new()->under(1)->related($child)->create();
+        $item = (new ItemFactory())->under(1)->related($child)->create();
 
         self::assertSame('tx_phixturefixture_child_' . $child->uid(), $item->get('related'));
         self::assertCount(1, $this->rows('tx_phixturefixture_child'));
@@ -126,7 +126,7 @@ final class PersisterTest extends FixtureTestCase
         $this->expectExceptionCode(1763560103);
 
         // content is not allowed at the top level of the page tree
-        ContentFactory::new()->under(0)->create();
+        (new ContentFactory())->under(0)->create();
     }
 
     #[Test]
@@ -135,7 +135,7 @@ final class PersisterTest extends FixtureTestCase
         unset($GLOBALS['BE_USER']);
 
         try {
-            ContentFactory::new()->under(1)->create();
+            (new ContentFactory())->under(1)->create();
             self::fail('Expected the persister to refuse.');
         } catch (\LogicException $exception) {
             self::assertSame(1763560106, $exception->getCode());
