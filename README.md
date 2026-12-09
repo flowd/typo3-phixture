@@ -113,7 +113,9 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
    The fields of a record are the typed properties marked with `#[Field]`; a default is the default of the
    property. A property without a value is not written, so the default of TCA applies. A property that is
    not marked is no field, and an untyped, static or readonly one, one with hooks, or two for the same field,
-   is an error. A setter only assigns the property; a public property needs none. A field without a
+   is an error. A field with a fixed set of
+   values is typed with a backed enum, and its value is written; an enum that is not backed is no type for
+   a field. A setter only assigns the property; a public property needs none. A field without a
    property cannot be set: define it.
 
    `create()` writes the fields that have a value and empties them. What is set afterwards is a change of

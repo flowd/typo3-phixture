@@ -331,6 +331,14 @@ abstract class RecordFactory
                         1795600012,
                     );
                 }
+                foreach (self::classNamesIn($property->getType()) as $type) {
+                    if (enum_exists($type) && !is_subclass_of($type, \BackedEnum::class)) {
+                        throw new \LogicException(
+                            sprintf('%s::$%s is marked #[Field], but its enum %s is not backed: it has no value to write.', $class->name, $property->name, $type),
+                            1795600017,
+                        );
+                    }
+                }
                 $name = $field->name ?? $property->name;
                 if (isset($properties[$name])) {
                     throw new \LogicException(
@@ -343,6 +351,21 @@ abstract class RecordFactory
         }
 
         return $properties;
+    }
+
+    /**
+     * @return list<string> the classes, interfaces and enums a type names
+     */
+    private static function classNamesIn(?\ReflectionType $type): array
+    {
+        if ($type instanceof \ReflectionNamedType) {
+            return $type->isBuiltin() ? [] : [$type->getName()];
+        }
+        if ($type instanceof \ReflectionUnionType || $type instanceof \ReflectionIntersectionType) {
+            return array_merge(...array_map(self::classNamesIn(...), $type->getTypes()));
+        }
+
+        return [];
     }
 
     /**

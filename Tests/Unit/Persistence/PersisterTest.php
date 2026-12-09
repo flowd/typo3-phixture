@@ -8,6 +8,8 @@ use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Persistence\Persister;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ChildFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentType;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\Size;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ItemFactory;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -67,6 +69,39 @@ final class PersisterTest extends UnitTestCase
         $this->expectExceptionCode(1763560104);
 
         (new Persister())->persist(new ContentFactory());
+    }
+
+    #[Test]
+    public function backedEnumIsWrittenAsItsValue(): void
+    {
+        $this->logInBackendUser();
+        $this->expectDataHandlerRun();
+
+        (new Persister())->persist((new ContentFactory())->under(5)->type(ContentType::Header));
+
+        self::assertSame('header', array_values($this->dataMaps[0]['tt_content'])[0]['CType']);
+    }
+
+    #[Test]
+    public function backedEnumsInAListAreWrittenAsTheirValues(): void
+    {
+        $this->logInBackendUser();
+        $this->expectDataHandlerRun();
+
+        (new Persister())->persist((new ItemFactory())->under(5)->relatedOfAnyKind([ContentType::Text, ContentType::Header]));
+
+        self::assertSame(['text', 'header'], array_values($this->dataMaps[0]['tx_phixturefixture_item'])[0]['related']);
+    }
+
+    #[Test]
+    public function enumThatIsNotBackedIsRejected(): void
+    {
+        $this->logInBackendUser();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1795600018);
+
+        (new Persister())->persist((new ItemFactory())->under(5)->relatedOfAnyKind([Size::Small]));
     }
 
     #[Test]
