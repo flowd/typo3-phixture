@@ -89,7 +89,6 @@ class PageFactory extends RecordFactory
     public function siteRoot(): static
     {
         $this->siteRoot = 1;
-        $this->slug = '/';
 
         return $this;
     }
