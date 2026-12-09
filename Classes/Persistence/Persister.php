@@ -299,13 +299,16 @@ final class Persister
     }
 
     /**
-     * Relation syntax comes from TCA: a comma list of uids / placeholders, prefixed with the table name for
-     * group fields that allow more than one table.
+     * A backed enum is written as its value. Relation syntax comes from TCA: a comma list of uids /
+     * placeholders, prefixed with the table name for group fields that allow more than one table.
      *
      * @param \SplObjectStorage<RecordFactory, string> $placeholders
      */
     private function serialize(string $table, string $field, mixed $value, \SplObjectStorage $placeholders): mixed
     {
+        $value = is_array($value)
+            ? array_map(static fn(mixed $item): mixed => self::valueOfEnum($table, $field, $item), $value)
+            : self::valueOfEnum($table, $field, $value);
         $items = is_array($value) ? $value : [$value];
         if (array_filter($items, static fn(mixed $item): bool => $item instanceof RecordFactory) === []) {
             return $value;
@@ -326,6 +329,21 @@ final class Persister
         }
 
         return implode(',', $references);
+    }
+
+    private static function valueOfEnum(string $table, string $field, mixed $value): mixed
+    {
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+        if ($value instanceof \UnitEnum) {
+            throw new \InvalidArgumentException(
+                sprintf('Field %s.%s got the enum %s, which is not backed: it has no value to write.', $table, $field, $value::class),
+                1795600018,
+            );
+        }
+
+        return $value;
     }
 
     private function needsTablePrefix(string $table, string $field): bool

@@ -12,7 +12,7 @@ final class ContentFactory extends RecordFactory
     protected const string TABLE = 'tt_content';
 
     #[Field]
-    protected string $CType = 'text';
+    protected ContentType $CType = ContentType::Text;
 
     #[Field]
     protected int $colPos = 0;
@@ -22,6 +22,13 @@ final class ContentFactory extends RecordFactory
 
     #[Field('bodytext')]
     protected string $text;
+
+    public function type(ContentType $type): static
+    {
+        $this->CType = $type;
+
+        return $this;
+    }
 
     public function header(string $header): static
     {

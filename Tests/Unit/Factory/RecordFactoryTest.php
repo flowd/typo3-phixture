@@ -9,9 +9,11 @@ use Flowd\Typo3Phixture\Factory\ImageFactory;
 use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ChildFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentType;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\DuplicateFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\ReadonlyFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\StaticFieldFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\UnitEnumFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\UntypedFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ItemFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\TagFactory;
@@ -24,7 +26,7 @@ final class RecordFactoryTest extends TestCase
     #[Test]
     public function startsWithTheDefaultsOfItsProperties(): void
     {
-        self::assertSame(['CType' => 'text', 'colPos' => 0, 'header' => 'Content'], (new ContentFactory())->values());
+        self::assertSame(['CType' => ContentType::Text, 'colPos' => 0, 'header' => 'Content'], (new ContentFactory())->values());
     }
 
     #[Test]
@@ -39,7 +41,7 @@ final class RecordFactoryTest extends TestCase
         $content = (new ContentFactory())->bodytext('Text');
 
         self::assertSame(
-            ['CType' => 'text', 'colPos' => 0, 'header' => 'Content', 'bodytext' => 'Text'],
+            ['CType' => ContentType::Text, 'colPos' => 0, 'header' => 'Content', 'bodytext' => 'Text'],
             $content->values(),
         );
     }
@@ -85,6 +87,7 @@ final class RecordFactoryTest extends TestCase
         yield 'untyped property' => [UntypedFieldFactory::class, 1795600012];
         yield 'static property' => [StaticFieldFactory::class, 1795600012];
         yield 'readonly property' => [ReadonlyFieldFactory::class, 1795600012];
+        yield 'enum that is not backed' => [UnitEnumFieldFactory::class, 1795600017];
         yield 'two properties for one field' => [DuplicateFieldFactory::class, 1795600013];
     }
 
