@@ -110,4 +110,12 @@ final class PageFactoryTest extends FixtureTestCase
 
         self::assertSame(1, (int)$page->get('hidden'));
     }
+
+    #[Test]
+    public function siteRootGetsItsSlugFromDataHandler(): void
+    {
+        $page = (new PageFactory())->under(0)->title('Another site')->siteRoot()->create();
+
+        self::assertSame('/', $page->get('slug'));
+    }
 }

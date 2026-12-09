@@ -53,7 +53,7 @@ final class PageFactoryTest extends TestCase
         $values = (new PageFactory())->siteRoot()->values();
 
         self::assertSame(1, $values['is_siteroot']);
-        self::assertSame('/', $values['slug']);
+        self::assertArrayNotHasKey('slug', $values);
     }
 
     #[Test]
