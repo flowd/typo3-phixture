@@ -322,7 +322,8 @@ abstract class RecordFactory
                 if ($field === null) {
                     continue;
                 }
-                // a readonly or hooked property cannot be emptied once the record is stored
+                // a readonly or hooked property cannot be emptied once the record is stored;
+                // hooks and hasHooks() exist from PHP 8.4 on
                 $hooked = \PHP_VERSION_ID >= 80400 && $property->hasHooks();
                 if ($property->isStatic() || !$property->hasType() || $property->isReadOnly() || $hooked) {
                     throw new \LogicException(
