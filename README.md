@@ -96,7 +96,6 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 
        public function header(string $header): static
        {
-           $this->assertNotPersisted();
            $this->headline = $header;
 
            return $this;
@@ -104,7 +103,6 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 
        public function image(ImageFactory $image): static
        {
-           $this->assertNotPersisted();
            $this->image = $image;
 
            return $this;
@@ -114,9 +112,23 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 
    The fields of a record are the typed properties marked with `#[Field]`; a default is the default of the
    property. A property without a value is not written, so the default of TCA applies. A property that is
-   not marked is no field, and an untyped or static one, or two for the same field, is an error. The setters
-   call `assertNotPersisted()` first. `set('header', ...)` assigns the property of a field by its name in
-   the table, for code that has the name as data; a name no property stands for is an error.
+   not marked is no field, and an untyped, static or readonly one, one with hooks, or two for the same field,
+   is an error. A setter only assigns the property; a public property needs none. `set('header', ...)`
+   assigns the property of a field by its name in the table, for code that has the name as data; a name no
+   property stands for is an error.
+
+   `create()` writes the fields that have a value and empties them. What is set afterwards is a change of
+   the stored record, and `update()` writes exactly the changes:
+
+   ```php
+   $text = TextFactory::new()->header('Hello')->create();
+
+   $text->header('Changed')->update();   // writes the header, nothing else
+   ```
+
+   With a change that is not stored, `create()`, `row()`, `get()` and `record()` throw: call `update()`
+   first. The fields of a stored record are read with `get()`, `row()` or `record()`, not from the
+   properties.
 
 3. Tests:
 
@@ -173,12 +185,15 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 - A record without `under()` is stored on the page of the record that references it.
 - Records of a page keep the order of the test, also across several `create()` calls: a record created later
   is stored below the ones the page already has.
-- `update()` stores factories in its values that are not persisted yet, on the page of the updated record.
+- `update()` stores factories in its changes that are not persisted yet, on the page of the updated record.
+  A relation is written as a whole: give it all records it shall have, not only the new ones.
 - `get()` and `row()` have the stored row as it is in the database. `record()` is the stored record as a
   record object of TYPO3 (`RecordInterface`), as a template gets it: `$item->record()->get('children')` are the
-  related records, a file field its file references, a date an object. It is read on every call, so it shows
-  an `update()` of the record or of a related one; it has only the fields of the type of the record, and what
-  the current context of TYPO3 hides is missing. The classes behind it are internal API of TYPO3 so far.
+  related records, a file field its file references, a date an object. The object stays current: each of its
+  calls reads the record again, so it shows an `update()` of the record or of a related one that came after it
+  was handed out; `record()->snapshot()` is the record of TYPO3 as it is stored at that moment. It has only the
+  fields of the type of the record, and what the current context of TYPO3 hides is missing. The classes
+  behind it are internal API of TYPO3 so far.
 - The fields of a factory are reported by PHPStan as never read when they are private: include
   `vendor/flowd/typo3-phixture/extension.neon`, or use `phpstan/extension-installer`.
 - `DomTestCase` links `config/sites/` of the project into the test instance. TYPO3 loads the sites as in the

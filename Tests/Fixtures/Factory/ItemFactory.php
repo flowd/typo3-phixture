@@ -39,7 +39,6 @@ final class ItemFactory extends RecordFactory
 
     public function title(string $title): static
     {
-        $this->assertNotPersisted();
         $this->title = $title;
 
         return $this;
@@ -47,7 +46,6 @@ final class ItemFactory extends RecordFactory
 
     public function children(ChildFactory ...$children): static
     {
-        $this->assertNotPersisted();
         $this->children = array_values($children);
 
         return $this;
@@ -58,7 +56,6 @@ final class ItemFactory extends RecordFactory
      */
     public function tags(int ...$tagUids): static
     {
-        $this->assertNotPersisted();
         $this->tags = implode(',', $tagUids);
 
         return $this;
@@ -66,7 +63,6 @@ final class ItemFactory extends RecordFactory
 
     public function page(PageFactory $page): static
     {
-        $this->assertNotPersisted();
         $this->linkedPage = $page;
 
         return $this;
@@ -74,7 +70,6 @@ final class ItemFactory extends RecordFactory
 
     public function related(RecordFactory ...$records): static
     {
-        $this->assertNotPersisted();
         $this->related = array_values($records);
 
         return $this;
@@ -82,7 +77,6 @@ final class ItemFactory extends RecordFactory
 
     public function image(FileReferenceFactory ...$images): static
     {
-        $this->assertNotPersisted();
         $this->image = array_values($images);
 
         return $this;
@@ -90,7 +84,6 @@ final class ItemFactory extends RecordFactory
 
     public function document(FileReferenceFactory $document): static
     {
-        $this->assertNotPersisted();
         $this->document = $document;
 
         return $this;

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Flowd\Typo3Phixture\Tests\Unit\Factory;
 
 use Flowd\Typo3Phixture\Factory\Field;
+use Flowd\Typo3Phixture\Factory\ImageFactory;
 use Flowd\Typo3Phixture\Factory\PageFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ChildFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ContentFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\DuplicateFieldFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\ReadonlyFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\StaticFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\Invalid\UntypedFieldFactory;
 use Flowd\Typo3Phixture\Tests\Fixtures\Factory\ItemFactory;
+use Flowd\Typo3Phixture\Tests\Fixtures\Factory\TagFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -128,6 +131,7 @@ final class RecordFactoryTest extends TestCase
     {
         yield 'untyped property' => [UntypedFieldFactory::class, 1795600012];
         yield 'static property' => [StaticFieldFactory::class, 1795600012];
+        yield 'readonly property' => [ReadonlyFieldFactory::class, 1795600012];
         yield 'two properties for one field' => [DuplicateFieldFactory::class, 1795600013];
     }
 
@@ -253,13 +257,87 @@ final class RecordFactoryTest extends TestCase
         self::assertSame(7, $content->uid());
     }
 
+    #[Test]
+    public function fieldsAreEmptiedOnceTheRecordIsPersisted(): void
+    {
+        $image = ImageFactory::new()->alternative('Stored');
+        $content = ContentFactory::new()->header('Stored')->bodytext('Text');
+        $image->markPersisted(3);
+        $content->markPersisted(7);
+
+        self::assertSame([], $image->values());
+        self::assertSame([], $content->values());
+    }
+
+    #[Test]
+    public function fieldSetOnAPersistedRecordIsAChange(): void
+    {
+        $content = ContentFactory::new()->header('Stored');
+        $content->markPersisted(7);
+
+        $content->bodytext('Changed')->set('colPos', 2);
+
+        self::assertSame(['colPos' => 2, 'bodytext' => 'Changed'], $content->values());
+    }
+
+    #[Test]
+    public function publicFieldPropertyIsSetWithoutASetter(): void
+    {
+        $tag = TagFactory::new();
+        $tag->title = 'Tag';
+
+        self::assertSame(['title' => 'Tag'], $tag->values());
+    }
+
+    #[Test]
+    public function createOfAPersistedRecordWithChangesIsRejected(): void
+    {
+        $content = ContentFactory::new();
+        $content->markPersisted(7);
+        $content->header('Changed');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600015);
+
+        $content->create();
+    }
+
+    #[Test]
+    public function persistedRecordWithChangesCannotBeRead(): void
+    {
+        $content = ContentFactory::new();
+        $content->markPersisted(7);
+        $content->header('Changed');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600016);
+
+        $content->get('header');
+    }
+
+    #[Test]
+    public function updateOfARecordThatIsNotPersistedIsRejected(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1763560001);
+
+        ContentFactory::new()->header('Changed')->update();
+    }
+
+    #[Test]
+    public function updateWithoutAChangeDoesNothing(): void
+    {
+        $content = ContentFactory::new();
+        $content->markPersisted(7);
+
+        self::assertSame($content, $content->update());
+    }
+
     /**
      * @return iterable<string, array{\Closure(ContentFactory): mixed}>
      */
-    public static function changesOfAPersistedRecord(): iterable
+    public static function placementsOfAPersistedRecord(): iterable
     {
-        yield 'setter' => [static fn(ContentFactory $content): mixed => $content->header('Changed')];
-        yield 'set' => [static fn(ContentFactory $content): mixed => $content->set('header', 'Changed')];
         yield 'under' => [static fn(ContentFactory $content): mixed => $content->under(3)];
         yield 'withUid' => [static fn(ContentFactory $content): mixed => $content->withUid(3)];
     }
@@ -268,8 +346,8 @@ final class RecordFactoryTest extends TestCase
      * @param \Closure(ContentFactory): mixed $change
      */
     #[Test]
-    #[DataProvider('changesOfAPersistedRecord')]
-    public function persistedRecordCannotBeChangedThroughItsSetters(\Closure $change): void
+    #[DataProvider('placementsOfAPersistedRecord')]
+    public function pageAndUidOfAPersistedRecordCannotBeChanged(\Closure $change): void
     {
         $content = ContentFactory::new();
         $content->markPersisted(7);

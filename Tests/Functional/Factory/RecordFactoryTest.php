@@ -64,10 +64,23 @@ final class RecordFactoryTest extends FixtureTestCase
         $content = ContentFactory::new()->under(1)->header('Before')->create();
         self::assertSame('Before', $content->get('header'));
 
-        $content->update(['header' => 'After']);
+        $content->header('After')->update();
 
         self::assertSame('After', $content->get('header'));
         self::assertSame('After', $this->rows('tt_content')[0]['header']);
+    }
+
+    #[Test]
+    public function updateWritesOnlyTheChanges(): void
+    {
+        $content = ContentFactory::new()->under(1)->header('Before')->bodytext('Text')->create();
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['header' => 'Edited'], ['uid' => $content->uid()]);
+
+        $content->bodytext('Changed')->update();
+
+        self::assertSame('Edited', $content->get('header'));
+        self::assertSame('Changed', $content->get('bodytext'));
+        self::assertSame([], $content->values());
     }
 
     #[Test]
@@ -77,7 +90,7 @@ final class RecordFactoryTest extends FixtureTestCase
         $item = ItemFactory::new()->under($page)->create();
         $child = ChildFactory::titled('Added later');
 
-        $item->update(['children' => [$child]]);
+        $item->children($child)->update();
 
         self::assertSame(1, (int)$item->get('children'));
         self::assertSame($item->uid(), (int)$child->get('item'));
@@ -140,21 +153,36 @@ final class RecordFactoryTest extends FixtureTestCase
     }
 
     #[Test]
-    public function recordIsReadAgainOnEveryCall(): void
+    public function recordShowsTheUpdatesThatCameAfterItWasHandedOut(): void
     {
         $child = ChildFactory::titled('Before');
         $item = ItemFactory::new()->under(1)->title('Before')->children($child)->create();
-        $before = $item->record();
+        $record = $item->record();
+        $snapshot = $record->snapshot();
+        self::assertSame('Before', $record->get('title'));
 
-        $item->update(['title' => 'After']);
-        $child->update(['title' => 'After']);
+        $item->title('After')->update();
+        $child->set('title', 'After')->update();
 
-        self::assertSame('After', $item->record()->get('title'));
+        self::assertSame('After', $record->get('title'));
         self::assertSame(['After'], array_map(
             static fn(RecordInterface $child): mixed => $child->get('title'),
-            iterator_to_array($item->record()->get('children'), false),
+            iterator_to_array($record->get('children'), false),
         ));
-        self::assertSame('Before', $before->get('title'));
+        self::assertSame('Before', $snapshot->get('title'));
+    }
+
+    #[Test]
+    public function recordCannotBeReadWhileTheFactoryHasChangesThatAreNotStored(): void
+    {
+        $content = ContentFactory::new()->under(1)->header('Before')->create();
+        $record = $content->record();
+        $content->header('After');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600016);
+
+        $record->get('header');
     }
 
     #[Test]
@@ -166,7 +194,7 @@ final class RecordFactoryTest extends FixtureTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1763560002);
 
-        $content->record();
+        $content->record()->getUid();
     }
 
     #[Test]

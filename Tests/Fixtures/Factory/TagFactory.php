@@ -14,8 +14,9 @@ final class TagFactory extends RecordFactory
 {
     protected const string TABLE = 'tx_phixturefixture_tag';
 
+    /** A public field needs no setter. */
     #[Field]
-    protected string $title;
+    public string $title;
 
     public static function titled(string $title): static
     {

@@ -54,7 +54,6 @@ abstract class FileReferenceFactory extends RecordFactory
 
     public function alternative(string $alternative): static
     {
-        $this->assertNotPersisted();
         $this->alternative = $alternative;
 
         return $this;
@@ -62,7 +61,6 @@ abstract class FileReferenceFactory extends RecordFactory
 
     public function title(string $title): static
     {
-        $this->assertNotPersisted();
         $this->title = $title;
 
         return $this;
@@ -70,7 +68,6 @@ abstract class FileReferenceFactory extends RecordFactory
 
     public function description(string $description): static
     {
-        $this->assertNotPersisted();
         $this->description = $description;
 
         return $this;

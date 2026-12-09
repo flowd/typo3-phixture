@@ -44,7 +44,6 @@ class PageFactory extends RecordFactory
 
     public function hidden(bool $hidden = true): static
     {
-        $this->assertNotPersisted();
         $this->hidden = (int)$hidden;
 
         return $this;
@@ -64,7 +63,6 @@ class PageFactory extends RecordFactory
 
     public function title(string $title): static
     {
-        $this->assertNotPersisted();
         $this->title = $title;
 
         return $this;
@@ -72,7 +70,6 @@ class PageFactory extends RecordFactory
 
     public function slug(string $slug): static
     {
-        $this->assertNotPersisted();
         $this->slug = $slug;
 
         return $this;
@@ -80,7 +77,6 @@ class PageFactory extends RecordFactory
 
     public function doktype(int $doktype): static
     {
-        $this->assertNotPersisted();
         $this->doktype = $doktype;
 
         return $this;
@@ -88,7 +84,6 @@ class PageFactory extends RecordFactory
 
     public function siteRoot(): static
     {
-        $this->assertNotPersisted();
         $this->siteRoot = 1;
         $this->slug = '/';
 
