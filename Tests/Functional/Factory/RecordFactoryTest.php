@@ -162,7 +162,7 @@ final class RecordFactoryTest extends FixtureTestCase
         self::assertSame('Before', $record->get('title'));
 
         $item->title('After')->update();
-        $child->set('title', 'After')->update();
+        $child->title('After')->update();
 
         self::assertSame('After', $record->get('title'));
         self::assertSame(['After'], array_map(

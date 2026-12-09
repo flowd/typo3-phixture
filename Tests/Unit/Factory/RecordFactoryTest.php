@@ -48,8 +48,8 @@ final class RecordFactoryTest extends TestCase
     public function fieldsComeInTheOrderOfTheirDeclaration(): void
     {
         self::assertSame(
-            ['title', 'doktype', 'hidden', 'slug', 'is_siteroot', 'nav_hide', 'shortcut', 'url'],
-            array_keys(PageFactory::new()->slug('/')->siteRoot()->set('nav_hide', 1)->set('shortcut', 3)->set('url', 'x')->values()),
+            ['title', 'doktype', 'hidden', 'slug', 'is_siteroot', 'nav_hide'],
+            array_keys(PageFactory::new()->navHide()->siteRoot()->slug('/')->values()),
         );
     }
 
@@ -67,43 +67,6 @@ final class RecordFactoryTest extends TestCase
         $second = ContentFactory::new();
 
         self::assertNotSame($first, $second);
-    }
-
-    #[Test]
-    public function setAssignsTheFieldByItsNameInTheTable(): void
-    {
-        $content = ContentFactory::new()->set('header', 'Hello')->set('bodytext', 'World');
-
-        self::assertSame(
-            ['CType' => 'text', 'colPos' => 0, 'header' => 'Hello', 'bodytext' => 'World'],
-            $content->values(),
-        );
-    }
-
-    #[Test]
-    public function setRejectsAFieldWithoutProperty(): void
-    {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionCode(1795600010);
-
-        ContentFactory::new()->set('subheader', 'World');
-    }
-
-    #[Test]
-    public function setRejectsTheNameOfAPropertyThatIsMappedToAnotherField(): void
-    {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionCode(1795600010);
-
-        ContentFactory::new()->set('text', 'World');
-    }
-
-    #[Test]
-    public function setRejectsAValueOfTheWrongType(): void
-    {
-        $this->expectException(\TypeError::class);
-
-        ContentFactory::new()->set('colPos', 'left');
     }
 
     #[Test]
@@ -275,9 +238,9 @@ final class RecordFactoryTest extends TestCase
         $content = ContentFactory::new()->header('Stored');
         $content->markPersisted(7);
 
-        $content->bodytext('Changed')->set('colPos', 2);
+        $content->bodytext('Changed');
 
-        self::assertSame(['colPos' => 2, 'bodytext' => 'Changed'], $content->values());
+        self::assertSame(['bodytext' => 'Changed'], $content->values());
     }
 
     #[Test]

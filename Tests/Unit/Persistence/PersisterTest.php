@@ -265,7 +265,7 @@ final class PersisterTest extends UnitTestCase
     {
         $this->logInBackendUser();
         $this->expectSchemaLookups(1);
-        $item = ItemFactory::new()->under(5)->set('related', [ChildFactory::titled('Child'), ['no' => 'uid']]);
+        $item = ItemFactory::new()->under(5)->relatedOfAnyKind([ChildFactory::titled('Child'), ['no' => 'uid']]);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1763560105);

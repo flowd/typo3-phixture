@@ -26,9 +26,6 @@ abstract class RecordFactory
 {
     protected const string TABLE = '';
 
-    /** @var array<class-string, array<string, \ReflectionProperty>> field name => property, by factory class */
-    private static array $fieldProperties = [];
-
     private self|int|null $page = null;
 
     private ?int $suggestedUid = null;
@@ -43,25 +40,6 @@ abstract class RecordFactory
     public static function new(): static
     {
         return new static();
-    }
-
-    /**
-     * Sets a field by its name in the table. A relation takes a factory or a list of factories.
-     *
-     * Only for code that gets the name as data; a factory gives its fields setters that assign the property,
-     * or public properties.
-     *
-     * @throws \LogicException if no property of the factory is marked as this field
-     */
-    public function set(string $field, mixed $value): static
-    {
-        $property = $this->fieldProperties()[$field] ?? throw new \LogicException(
-            sprintf('%s has no property for the field "%s" of table "%s": mark one with #[Field].', static::class, $field, static::TABLE),
-            1795600010,
-        );
-        $property->setValue($this, $value);
-
-        return $this;
     }
 
     /**
@@ -319,17 +297,13 @@ abstract class RecordFactory
     }
 
     /**
+     * The properties of the factory marked with #[Field], parent classes first, each in the order of its
+     * declaration.
+     *
      * @return array<string, \ReflectionProperty> name in the table => property
+     * @throws \LogicException if a field is declared in a way that cannot work
      */
     private function fieldProperties(): array
-    {
-        return self::$fieldProperties[static::class] ??= $this->discoverFieldProperties();
-    }
-
-    /**
-     * @return array<string, \ReflectionProperty>
-     */
-    private function discoverFieldProperties(): array
     {
         $classes = array_reverse(self::withParents(new \ReflectionClass(static::class)));
 

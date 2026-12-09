@@ -33,18 +33,22 @@ class PageFactory extends RecordFactory
     #[Field('nav_hide')]
     protected int $navHide;
 
-    #[Field]
-    protected int $shortcut;
-
-    #[Field]
-    protected string $url;
-
     /** @var list<RecordFactory> */
     private array $content = [];
 
     public function hidden(bool $hidden = true): static
     {
         $this->hidden = (int)$hidden;
+
+        return $this;
+    }
+
+    /**
+     * Keeps the page out of the menus.
+     */
+    public function navHide(bool $navHide = true): static
+    {
+        $this->navHide = (int)$navHide;
 
         return $this;
     }

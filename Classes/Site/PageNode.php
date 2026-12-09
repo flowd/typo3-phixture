@@ -20,7 +20,7 @@ final readonly class PageNode
      * @param int|null $uid the uid the page is stored with; without one the database assigns it, and the page
      *                      cannot be found by uid or setting name (SitePageTree::page())
      * @param string|null $slug without one, DataHandler generates it from the title
-     * @param array<string, mixed> $values any other field of the page ("nav_hide", "shortcut", "url")
+     * @param bool $navHide keeps the page out of the menus
      * @param list<self> $children the pages below this one, in the order of the page tree
      */
     public function __construct(
@@ -28,7 +28,7 @@ final readonly class PageNode
         public ?int $uid = null,
         public int $doktype = PageRepository::DOKTYPE_DEFAULT,
         public ?string $slug = null,
-        public array $values = [],
+        public bool $navHide = false,
         public array $children = [],
     ) {
         if ($uid !== null && $uid <= 0) {

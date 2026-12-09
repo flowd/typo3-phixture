@@ -384,7 +384,7 @@ abstract class DomTestCase extends FunctionalTestCase
                 continue;
             }
             // settings pages are containers; keep them out of the main navigation
-            $children[$uid] = new PageNode($name, $uid, values: ['nav_hide' => 1]);
+            $children[$uid] = new PageNode($name, $uid, navHide: true);
         }
 
         return [new PageNode($siteIdentifier, $rootPageId, children: array_values($children))];

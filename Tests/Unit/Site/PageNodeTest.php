@@ -13,7 +13,7 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 final class PageNodeTest extends TestCase
 {
     #[Test]
-    public function isAStandardPageWithoutUidSlugValuesAndChildrenByDefault(): void
+    public function isAStandardPageInTheMenusWithoutUidSlugAndChildrenByDefault(): void
     {
         $page = new PageNode('Footer');
 
@@ -21,7 +21,7 @@ final class PageNodeTest extends TestCase
         self::assertNull($page->uid);
         self::assertSame(PageRepository::DOKTYPE_DEFAULT, $page->doktype);
         self::assertNull($page->slug);
-        self::assertSame([], $page->values);
+        self::assertFalse($page->navHide);
         self::assertSame([], $page->children);
     }
 
@@ -34,14 +34,14 @@ final class PageNodeTest extends TestCase
             12,
             PageRepository::DOKTYPE_SYSFOLDER,
             '/footer',
-            ['nav_hide' => 1],
+            true,
             [$child],
         );
 
         self::assertSame(12, $page->uid);
         self::assertSame(PageRepository::DOKTYPE_SYSFOLDER, $page->doktype);
         self::assertSame('/footer', $page->slug);
-        self::assertSame(['nav_hide' => 1], $page->values);
+        self::assertTrue($page->navHide);
         self::assertSame([$child], $page->children);
         self::assertSame('/imprint', $child->slug);
     }

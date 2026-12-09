@@ -91,8 +91,8 @@ final class PageTreeBuilder
         if ($page->slug !== null) {
             $factory->slug($page->slug);
         }
-        foreach ($page->values as $field => $value) {
-            $factory->set($field, $value);
+        if ($page->navHide) {
+            $factory->navHide();
         }
         $this->newPages[] = $factory;
 
