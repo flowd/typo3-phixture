@@ -16,5 +16,12 @@ parameters:
         - Tests/phpstan-bootstrap.php
     dynamicConstantNames:
         - ORIGINAL_ROOT
+    ignoreErrors:
+        # hasHooks() exists from PHP 8.4 on and is only called there: PHPStan on PHP 8.3 does not know it
+        -
+            identifier: method.notFound
+            message: '#^Call to an undefined method ReflectionProperty::hasHooks\(\)\.$#'
+            path: Classes/Factory/RecordFactory.php
+            reportUnmatched: false
     excludePaths:
         - Tests/Fixtures/Packages/*/Configuration/TCA/*
