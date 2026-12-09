@@ -132,20 +132,32 @@ abstract class RecordFactory
      * resolved, a relation as the related records, a file field as file references, a date as an object.
      * Only fields of the type of the record are there, get() throws for another one.
      *
-     * The object stays current: each of its calls reads the record again, in the current context of TYPO3.
-     * So it shows an update() that came after it was handed out, a related record the context hides is
-     * missing, and a call throws while the factory has changes that are not stored.
+     * What the factory has not stored yet is stored first: record() calls create() for a new record and
+     * update() for a stored one with changes.
+     *
+     * The object stays current: each of its calls stores the changes the factory got since and reads the
+     * record again, in the current context of TYPO3. So it shows an update() that came after it was handed
+     * out, and a related record the context hides is missing.
      */
     public function record(): LiveRecord
     {
-        $this->uid();
+        $this->store();
 
         return new LiveRecord(function (): RecordInterface {
-            $this->assertNoChanges();
+            $this->store();
             $row = $this->readRow();
 
             return GeneralUtility::makeInstance(CoreRecordFactory::class)->createResolvedRecordFromDatabaseRow(static::TABLE, $row);
         });
+    }
+
+    private function store(): void
+    {
+        if ($this->uid === null) {
+            $this->create();
+        } else {
+            $this->update();
+        }
     }
 
     /**

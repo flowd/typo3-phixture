@@ -128,8 +128,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
    A factory is created with `new`. Up to PHP 8.3 a call on it needs the parentheses around it,
    `(new TextFactory())->header(...)`; from PHP 8.4 on `new TextFactory()->header(...)` works as well.
 
-   With a change that is not stored, `create()`, `row()`, `get()` and `record()` throw: call `update()`
-   first. The fields of a stored record are read with `get()`, `row()` or `record()`, not from the
+   With a change that is not stored, `create()`, `row()` and `get()` throw: call `update()` first.
+   `record()` stores what is not stored yet on its own, with `create()` or `update()`. The fields of a stored record are read with `get()`, `row()` or `record()`, not from the
    properties.
 
 3. Tests:
@@ -192,8 +192,8 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 - `get()` and `row()` have the stored row as it is in the database. `record()` is the stored record as a
   record object of TYPO3 (`RecordInterface`), as a template gets it: `$item->record()->get('children')` are the
   related records, a file field its file references, a date an object. The object stays current: each of its
-  calls reads the record again, so it shows an `update()` of the record or of a related one that came after it
-  was handed out; `record()->snapshot()` is the record of TYPO3 as it is stored at that moment. It has only the
+  calls stores the changes the factory got since and reads the record again, so it shows a change of the
+  record or an `update()` of a related one that came after it was handed out; `record()->snapshot()` is the record of TYPO3 as it is stored at that moment. It has only the
   fields of the type of the record, and what the current context of TYPO3 hides is missing. The classes
   behind it are internal API of TYPO3 so far.
 - The fields of a factory are reported by PHPStan as never read when they are private: include
