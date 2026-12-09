@@ -36,7 +36,7 @@ final class RootPageNamedBySettingTest extends FixtureTestCase
     #[Test]
     public function otherSiteRendersItsPages(): void
     {
-        $page = PageFactory::new()->in($this->site('second'))->title('On second')->slug('/page')->create();
+        $page = (new PageFactory())->in($this->site('second'))->title('On second')->slug('/page')->create();
 
         self::assertSame('https://second.phixture.test/page', $page->url());
         self::assertSame('On second', self::textOf($this->visit($page)->querySelector('h1')));

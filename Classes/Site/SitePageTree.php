@@ -54,8 +54,8 @@ final class SitePageTree
         $tree = new PageTreeBuilder(
             $existingPages,
             static fn(PageNode $page): PageFactory => $page->uid === $rootPageId
-                ? PageFactory::new()->siteRoot()
-                : PageFactory::new(),
+                ? (new PageFactory())->siteRoot()
+                : new PageFactory(),
         );
         $tree->add($pages);
         $this->pagesByUid = $tree->pagesByUid();

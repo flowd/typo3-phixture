@@ -35,13 +35,6 @@ abstract class RecordFactory
     /** @var array<string, mixed>|null */
     private ?array $row = null;
 
-    final protected function __construct() {}
-
-    public static function new(): static
-    {
-        return new static();
-    }
-
     /**
      * The page the record is stored on: a page factory (persisted or not) or a page uid.
      */

@@ -23,7 +23,7 @@ final class ChildFactory extends RecordFactory
 
     public static function titled(string $title): static
     {
-        $factory = self::new();
+        $factory = new self();
         $factory->title = $title;
 
         return $factory;

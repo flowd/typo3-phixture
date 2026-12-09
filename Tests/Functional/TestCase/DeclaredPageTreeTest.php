@@ -123,8 +123,8 @@ final class DeclaredPageTreeTest extends FixtureTestCase
     #[Test]
     public function eachSiteRendersItsPages(): void
     {
-        $onMain = PageFactory::new()->in($this->site('main'))->title('On main')->slug('/page')->create();
-        $onSecond = PageFactory::new()->in($this->site('second'))->title('On second')->slug('/page')->create();
+        $onMain = (new PageFactory())->in($this->site('main'))->title('On main')->slug('/page')->create();
+        $onSecond = (new PageFactory())->in($this->site('second'))->title('On second')->slug('/page')->create();
 
         self::assertSame('https://main.phixture.test/page', $onMain->url());
         self::assertSame('https://second.phixture.test/page', $onSecond->url());
@@ -135,7 +135,7 @@ final class DeclaredPageTreeTest extends FixtureTestCase
     #[Test]
     public function recordCanBeStoredOnAPageOfThePageTree(): void
     {
-        $page = PageFactory::new()->under($this->pageTree()->page('footer'))->title('Contact')->create();
+        $page = (new PageFactory())->under($this->pageTree()->page('footer'))->title('Contact')->create();
 
         self::assertSame(20, $page->pid());
         self::assertSame('https://main.phixture.test/contact', $page->url());
