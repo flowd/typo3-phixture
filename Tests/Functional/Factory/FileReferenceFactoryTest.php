@@ -15,6 +15,8 @@ final class FileReferenceFactoryTest extends FixtureTestCase
 {
     private const string DOCUMENT = __DIR__ . '/../../Fixtures/Files/document.txt';
 
+    private const string ICON = __DIR__ . '/../../Fixtures/Files/icon.svg';
+
     #[Test]
     public function placeholderImageIsAddedToTheStorageAndReferenced(): void
     {
@@ -122,6 +124,32 @@ final class FileReferenceFactoryTest extends FixtureTestCase
         $this->expectExceptionCode(1795600003);
 
         (new ItemFactory())->under(1)->document(FileFactory::fromPath(__FILE__, 'terms.txt'))->create();
+    }
+
+    #[Test]
+    public function sameFileIsTheSameFileAlsoWhenTypo3ChangesItOnImport(): void
+    {
+        $first = FileFactory::fromPath(self::ICON);
+        $second = FileFactory::fromPath(self::ICON);
+
+        (new ItemFactory())->under(1)->document($first)->create();
+        (new ItemFactory())->under(1)->document($second)->create();
+
+        // TYPO3 sanitises an SVG: the stored file is not the source
+        self::assertNotSame(sha1_file(self::ICON), $this->fileOf($first)['sha1']);
+        self::assertSame((int)$first->get('uid_local'), (int)$second->get('uid_local'));
+        self::assertCount(1, $this->rows('sys_file'));
+    }
+
+    #[Test]
+    public function sameNameCannotStandForAnotherFileThanTheOneTypo3ChangedOnImport(): void
+    {
+        (new ItemFactory())->under(1)->document(FileFactory::fromPath(self::ICON))->create();
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionCode(1795600003);
+
+        (new ItemFactory())->under(1)->document(FileFactory::fromPath(self::DOCUMENT, 'icon.svg'))->create();
     }
 
     #[Test]
