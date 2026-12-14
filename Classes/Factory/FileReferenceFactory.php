@@ -40,6 +40,9 @@ abstract class FileReferenceFactory extends RecordFactory
     /** @var array<string, mixed> */
     private array $fileMetadata = [];
 
+    /** @var array<string, array<string, string>> */
+    private static array $storedSha1 = [];
+
     /**
      * Name of the file in the storage, without a path. The same name in the same folder is the same file:
      * all references to it share one sys_file record and its metadata. Within a test such a file cannot
@@ -138,15 +141,20 @@ abstract class FileReferenceFactory extends RecordFactory
         GeneralUtility::mkdir_deep(dirname($temporaryFile));
         try {
             $this->writeFileTo($temporaryFile);
+            // before addFile(): TYPO3 moves the file, and may change it first
+            $sourceSha1 = (string)sha1_file($temporaryFile);
 
             // The database is emptied for every test, the files of the instance are not. So only a file
             // the database knows was added by this test.
             $identifier = $folder->getIdentifier() . $storage->sanitizeFileName($fileName, $folder);
             $knownFile = $this->indexedFile($storage->getUid(), $identifier);
+            $file = $storage->getUid() . ':' . $identifier;
             if ($knownFile === null) {
                 // replace, don't rename: the file can be left from an earlier test
-                $fileUid = $storage->addFile($temporaryFile, $folder, $fileName, DuplicationBehavior::REPLACE)->getUid();
-            } elseif ($knownFile['sha1'] !== sha1_file($temporaryFile)) {
+                $addedFile = $storage->addFile($temporaryFile, $folder, $fileName, DuplicationBehavior::REPLACE);
+                $fileUid = $addedFile->getUid();
+                self::$storedSha1[$file][$sourceSha1] = $addedFile->getSha1();
+            } elseif (!in_array($knownFile['sha1'], [$sourceSha1, self::$storedSha1[$file][$sourceSha1] ?? null], true)) {
                 throw new \LogicException(
                     sprintf('File "%s" is already used in this test with another content. Give one of the two another name.', $identifier),
                     1795600003,
