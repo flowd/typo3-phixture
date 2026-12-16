@@ -40,9 +40,15 @@ final class Persister
         $dataMap = [];
         $suggestedUids = [];
         $insertPositions = [];
+        $written = [];
+        // collect() found the records in the order of the test
+        $places = [];
+        foreach ($placeholders as $factory) {
+            $places[$placeholders[$factory]] = count($places);
+        }
         foreach ($this->inInsertOrder($placeholders) as $factory) {
             $placeholder = $placeholders[$factory];
-            $row = ['pid' => $this->pidOf($factory, $placeholders, $insertPositions)];
+            $row = ['pid' => $this->pidOf($factory, $placeholders, $insertPositions, $places[$placeholder], $written)];
             foreach ($factory->values() as $field => $value) {
                 $row[$field] = $this->serialize($factory->table(), $field, $value, $placeholders);
             }
@@ -153,12 +159,13 @@ final class Persister
         if ($factory->isPersisted() || $placeholders->offsetExists($factory)) {
             return;
         }
-        $placeholders[$factory] = 'NEW' . bin2hex(random_bytes(8));
-
+        // the page first: DataHandler needs a page before its sub pages
         $page = $factory->storagePage();
         if ($page instanceof RecordFactory) {
             $this->collect($page, $placeholders);
         }
+        $placeholders[$factory] = 'NEW' . bin2hex(random_bytes(8));
+
         foreach ($this->linkedTo($factory) as $linkedFactory) {
             $this->collect($linkedFactory, $placeholders);
         }
@@ -222,38 +229,51 @@ final class Persister
     }
 
     /**
-     * DataHandler needs a parent page stored before its sub pages and records (it handles the pages table
-     * first), and it inserts every record at the same place: the top of a new page, or directly after the
-     * last record of an existing one (insertPositionOn()). So: pages by depth, and everything that shares
-     * a level in reverse order, which makes the stored sorting match the order in the test.
+     * The order of the test, which is the order collect() found the records in, a page before its sub pages.
+     * Only records with a requested uid (withUid()) are written before the others of their table: DataHandler
+     * leaves the uid of every other record to the database, which assigns the next one above those stored so
+     * far. Written earlier, such a record could take a uid that is requested further down.
+     *
+     * A page with a requested uid below a new page without one stays where it is: its parent has to be
+     * written before it.
      *
      * @param \SplObjectStorage<RecordFactory, string> $placeholders
      * @return list<RecordFactory>
      */
     private function inInsertOrder(\SplObjectStorage $placeholders): array
     {
-        $factories = array_reverse(iterator_to_array($placeholders, false));
-        $depth = static function (RecordFactory $factory) use ($placeholders): int {
-            $depth = 0;
+        /** @var \SplObjectStorage<RecordFactory, true> $first */
+        $first = new \SplObjectStorage();
+        $others = [];
+        foreach ($placeholders as $factory) {
             $page = $factory->storagePage();
-            while ($page instanceof RecordFactory && $placeholders->offsetExists($page)) {
-                $depth++;
-                $page = $page->storagePage();
+            $afterItsPage = $factory->table() === 'pages'
+                && $page instanceof RecordFactory
+                && !$page->isPersisted()
+                && !$first->offsetExists($page);
+            if ($factory->suggestedUid() !== null && !$afterItsPage) {
+                $first[$factory] = true;
+            } else {
+                $others[] = $factory;
             }
+        }
 
-            return $depth;
-        };
-        // usort is stable: equal depth keeps the reversed order
-        usort($factories, static fn(RecordFactory $a, RecordFactory $b): int => $depth($a) <=> $depth($b));
-
-        return $factories;
+        return [...iterator_to_array($first, false), ...$others];
     }
 
     /**
+     * Where DataHandler inserts the record: directly after the record of its table and page that was written
+     * last among those the test has before it (the negative placeholder of that record as pid). The first one
+     * goes to the top of a new page, or after the last record of an existing one (insertPositionOn()). That
+     * gives the order of the test whatever the order of the data map.
+     *
      * @param \SplObjectStorage<RecordFactory, string> $placeholders
      * @param array<string, array<int, int>> $insertPositions table => page uid => pid for DataHandler
+     * @param int $place the place of the record among all records of the test
+     * @param array<string, array<int, string>> $written table and page => place => placeholder, of the records
+     *        that are in the data map already
      */
-    private function pidOf(RecordFactory $factory, \SplObjectStorage $placeholders, array &$insertPositions): int|string
+    private function pidOf(RecordFactory $factory, \SplObjectStorage $placeholders, array &$insertPositions, int $place, array &$written): int|string
     {
         $page = $factory->storagePage();
         if ($page === null) {
@@ -262,19 +282,29 @@ final class Persister
                 1763560104,
             );
         }
-        if ($page instanceof RecordFactory && !$page->isPersisted()) {
-            return $placeholders[$page];
+        $pageIsNew = $page instanceof RecordFactory && !$page->isPersisted();
+        $pageId = $page instanceof RecordFactory ? ($pageIsNew ? $placeholders[$page] : $page->uid()) : $page;
+        $level = $factory->table() . ':' . $pageId;
+        $before = array_filter(
+            $written[$level] ?? [],
+            static fn(int $writtenPlace): bool => $writtenPlace < $place,
+            ARRAY_FILTER_USE_KEY,
+        );
+        $written[$level][$place] = $placeholders[$factory];
+        if ($before !== []) {
+            return '-' . $before[max(array_keys($before))];
         }
-        $pageUid = is_int($page) ? $page : $page->uid();
+        if (is_string($pageId)) {
+            return $pageId;
+        }
 
-        return $insertPositions[$factory->table()][$pageUid] ??= $this->insertPositionOn($factory->table(), $pageUid);
+        return $insertPositions[$factory->table()][$pageId] ??= $this->insertPositionOn($factory->table(), $pageId);
     }
 
     /**
      * A page that exists can already hold records of the table, from an earlier run. DataHandler would
      * insert above them; "after the last one" (its negative uid as pid) keeps the order of the test also
-     * across several create() calls. The records of one run all get this position, in reverse order: each
-     * is inserted directly after that last record, in front of the ones written before it.
+     * across several create() calls.
      */
     private function insertPositionOn(string $table, int $pageUid): int
     {

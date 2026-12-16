@@ -100,6 +100,46 @@ final class PersisterTest extends FixtureTestCase
     }
 
     #[Test]
+    public function requestedUidIsFreeWhereverItsPageStandsInTheTree(): void
+    {
+        // the uids the database assigns next: without a requested uid, "Last" and "First" would get them
+        $nextUid = max(0, ...array_map(intval(...), array_column($this->rows('pages'), 'uid'))) + 1;
+        $first = (new PageFactory())->in($this->site())->title('First');
+        $folder = (new PageFactory())->in($this->site())->title('Folder')->withUid($nextUid);
+        $sub = (new PageFactory())->under($folder)->title('Sub');
+        $deep = (new PageFactory())->under($folder)->title('Deep')->withUid($nextUid + 1);
+        $last = (new PageFactory())->in($this->site())->title('Last');
+
+        (new Persister())->persist($first, $folder, $sub, $deep, $last);
+
+        self::assertSame($nextUid, $folder->uid());
+        self::assertSame($nextUid + 1, $deep->uid());
+        // the order of the test, although the pages with a requested uid are written first
+        self::assertLessThan((int)$folder->get('sorting'), (int)$first->get('sorting'));
+        self::assertLessThan((int)$last->get('sorting'), (int)$folder->get('sorting'));
+        self::assertLessThan((int)$deep->get('sorting'), (int)$sub->get('sorting'));
+        self::assertSame($folder->uid(), $sub->pid());
+        self::assertSame($folder->uid(), $deep->pid());
+    }
+
+    #[Test]
+    public function recordWithRequestedUidKeepsItsPlaceAmongTheRecordsOfItsPage(): void
+    {
+        $first = (new ContentFactory())->header('First');
+        $second = (new ContentFactory())->header('Second')->withUid(1);
+        $third = (new ContentFactory())->header('Third');
+        $fourth = (new ContentFactory())->header('Fourth')->withUid(2);
+        $fifth = (new ContentFactory())->header('Fifth');
+
+        (new PageFactory())->in($this->site())->with($first, $second, $third, $fourth, $fifth)->create();
+
+        $rows = $this->rows('tt_content', 'sorting');
+        self::assertSame(['First', 'Second', 'Third', 'Fourth', 'Fifth'], array_column($rows, 'header'));
+        self::assertSame(1, $second->uid());
+        self::assertSame(2, $fourth->uid());
+    }
+
+    #[Test]
     public function relationToAPersistedRecordUsesItsUid(): void
     {
         $child = ChildFactory::titled('Stored')->under(1)->create();
