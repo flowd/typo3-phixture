@@ -189,6 +189,10 @@ Needs `ext-dom` and `ext-gd` and a database for the functional test databases of
 - A record without `under()` is stored on the page of the record that references it.
 - Records of a page keep the order of the test, also across several `create()` calls: a record created later
   is stored below the ones the page already has.
+- A record with `withUid()` is written before the records of its table that leave their uid to the database,
+  so none of them can take the requested uid, wherever the record stands in the test. It keeps its place in the
+  order. A page below a new page is written after that page: give the page above a uid as well when the
+  requested uid is one the database would assign next.
 - `update()` stores factories in its changes that are not persisted yet, on the page of the updated record.
   A relation is written as a whole: give it all records it shall have, not only the new ones.
 - `get()` and `row()` have the stored row as it is in the database. `record()` is the stored record as a

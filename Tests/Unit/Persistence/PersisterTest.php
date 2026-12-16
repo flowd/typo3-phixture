@@ -176,11 +176,12 @@ final class PersisterTest extends UnitTestCase
         $pagePlaceholder = array_key_first($this->dataMaps[0]['pages']);
         self::assertIsString($pagePlaceholder);
         self::assertStringStartsWith('NEW', $pagePlaceholder);
-        // DataHandler inserts at the top of a page: the last record of the test is written first
+        $contentPlaceholders = array_keys($this->dataMaps[0]['tt_content']);
+        // the first record at the top of the page, every other one after the record before it
         self::assertSame(
             [
-                ['pid' => $pagePlaceholder, 'header' => 'Second'],
                 ['pid' => $pagePlaceholder, 'header' => 'First'],
+                ['pid' => '-' . $contentPlaceholders[0], 'header' => 'Second'],
             ],
             array_map(
                 static fn(array $row): array => ['pid' => $row['pid'], 'header' => $row['header']],
@@ -212,6 +213,40 @@ final class PersisterTest extends UnitTestCase
     }
 
     #[Test]
+    public function pageWithRequestedUidIsWrittenBeforeThePagesWithout(): void
+    {
+        $this->logInBackendUser();
+        $this->expectDataHandlerRun(static fn(array $row): ?int => $row['uid'] ?? null);
+        $first = (new PageFactory())->under(1)->title('First');
+        $folder = (new PageFactory())->under(1)->title('Folder')->withUid(41);
+        $sub = (new PageFactory())->under($folder)->title('Sub');
+        $deep = (new PageFactory())->under($folder)->title('Deep')->withUid(42);
+        $last = (new PageFactory())->under(1)->title('Last');
+
+        try {
+            (new Persister())->persist($first, $folder, $sub, $deep, $last);
+        } catch (\RuntimeException) {
+            // the double creates only the pages with a requested uid: the data map is what is asserted
+        }
+
+        $rows = $this->dataMaps[0]['pages'];
+        self::assertSame(['Folder', 'Deep', 'First', 'Sub', 'Last'], array_column($rows, 'title'));
+        $placeholders = array_combine(array_column($rows, 'title'), array_keys($rows));
+        self::assertSame(
+            [
+                'Folder' => 1,
+                'Deep' => $placeholders['Folder'],
+                // no page before them is written yet: the top of the page
+                'First' => 1,
+                'Sub' => $placeholders['Folder'],
+                // after "Folder", the page before it that was written last
+                'Last' => '-' . $placeholders['Folder'],
+            ],
+            array_combine(array_column($rows, 'title'), array_column($rows, 'pid')),
+        );
+    }
+
+    #[Test]
     public function recordUnderAPersistedPageGetsItsUid(): void
     {
         $this->logInBackendUser();
@@ -238,11 +273,11 @@ final class PersisterTest extends UnitTestCase
         (new Persister())->persist($item);
 
         $children = $this->dataMaps[0]['tx_phixturefixture_child'];
-        self::assertSame([5, 5], array_column($children, 'pid'));
-        self::assertSame(['Second', 'First'], array_column($children, 'title'));
         $placeholders = array_keys($children);
+        self::assertSame([5, '-' . $placeholders[0]], array_column($children, 'pid'));
+        self::assertSame(['First', 'Second'], array_column($children, 'title'));
         self::assertSame(
-            $placeholders[1] . ',' . $placeholders[0],
+            $placeholders[0] . ',' . $placeholders[1],
             array_values($this->dataMaps[0]['tx_phixturefixture_item'])[0]['children'],
         );
     }
@@ -260,7 +295,8 @@ final class PersisterTest extends UnitTestCase
         // the item is collected before the record it gets its page from
         (new Persister())->persist($item, $owner);
 
-        self::assertSame([5, 5], array_column($this->dataMaps[0]['tx_phixturefixture_item'], 'pid'));
+        $items = $this->dataMaps[0]['tx_phixturefixture_item'];
+        self::assertSame([5, '-' . array_key_first($items)], array_column($items, 'pid'));
         self::assertSame([5], array_column($this->dataMaps[0]['tx_phixturefixture_child'], 'pid'));
     }
 
